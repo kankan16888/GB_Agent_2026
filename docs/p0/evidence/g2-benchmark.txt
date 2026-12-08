@@ -1,0 +1,14 @@
+G2 本地汇总与 200k 行性能探针
+环境：Windows / Temurin JDK 21.0.13 / Maven 3.9.9
+时间：2026-12-08
+
+[正确性]
+AggregationEngineTest：PASS（手算样例：qty=7、amount=620.00、tag=1000.00、
+折扣率=62.00、售罄率=25.93、S001=300.00、S002=320.00；已取消行被排除）
+
+[性能]
+默认堆：rows=200000, elapsedMs=152, totalAmount=20000000.00
+-Xmx512m：rows=200000, elapsedMs=143, totalAmount=20000000.00
+
+[结论]
+elapsedMs ≤ 30000 且可在 512MB 堆内完成 → G2 PASS
