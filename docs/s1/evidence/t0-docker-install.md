@@ -54,3 +54,32 @@ Docker Desktop 默认使用 WSL2 后端，而 WSL2 依赖 `VirtualMachinePlatfor
 2. 安装 WSL2 与虚拟机平台（`wsl --install --no-distribution` 或 `winget install --id Microsoft.WSL`），按提示重启。
 3. 启动 Docker Desktop，验证 `docker info` 与 `docker compose version`。
 4. 将本文件状态更新为 `PASS` 后再开始 S1-T1。
+
+## 2026-12-09 宿主机开启嵌套虚拟化后的复查
+
+虚拟化已生效：
+
+| 检查项 | 结果 |
+|---|---|
+| VirtualizationFirmwareEnabled | `True` |
+| SecondLevelAddressTranslationExtensions（SLAT） | `True` |
+
+但该 Windows 镜像缺少虚拟化组件包：
+
+| 检查项 | 结果 |
+|---|---|
+| `dism /online /enable-feature /featurename:VirtualMachinePlatform` | `Error: 0x800f080c`，功能名未知 |
+| `dism /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux` | `Error: 0x800f080c`，功能名未知 |
+| DISM 功能列表中的 Virtual/Hyper/Linux 相关项 | 仅 `MSMQ-Container`，无虚拟机平台、Hyper-V、WSL |
+| `C:\Windows\System32\vmcompute.exe` | 不存在 |
+| `vmcompute` 服务 | 不存在 |
+| WSL Store 包 | 已安装 `MicrosoftCorporationII.WindowsSubsystemForLinux 3.0.5.0` |
+| `wsl.exe --version` | 退出码 `-1073741515`（`0xC0000135`，缺少依赖 DLL） |
+
+结论：嵌套虚拟化已不是瓶颈；当前镜像是裁剪过的 Windows 11（`10.0.26200.7309`），缺失 `VirtualMachinePlatform` 与 WSL 系统组件，无法通过 DISM 启用。Docker Desktop 仍然 `BLOCKED`。
+
+## 可选解除路径
+
+1. 使用匹配版本的 Windows 11 官方镜像做就地修复/升级，补齐可选功能后再启用虚拟机平台；成本高且有重启风险。
+2. 改用原生 PostgreSQL 16（Windows 安装包或 winget），S1 用真实 PG 验证 Flyway/RLS/审计，Compose 与 Testcontainers 记 `BLOCKED`。
+3. 使用远程 PostgreSQL 16 实例或换一台具备 Docker 的机器。

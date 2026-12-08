@@ -1,0 +1,7 @@
+﻿Found 适用于 Linux 的 Windows 子系统 [Microsoft.WSL] Version 3.0.5
+This application is licensed to you by its owner.
+Microsoft is not responsible for, nor does it grant any licenses to, third-party packages.
+Successfully verified installer hash
+Starting package install...
+Successfully installed
+Notes: 如果启用了 Windows 可选功能“虚拟机平台”,则需要重新启动才能正常运行 WSL。
