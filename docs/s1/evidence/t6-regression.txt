@@ -63,7 +63,7 @@
 2026-12-09T02:20:54.864+08:00  INFO 15312 --- [cdagent-backend] [           main] com.cdagent.auth.ForbiddenAccessTest     : No active profile set, falling back to 1 default profile: "default"
 2026-12-09T02:20:58.101+08:00  WARN 15312 --- [cdagent-backend] [           main] .s.s.UserDetailsServiceAutoConfiguration : 
 
-Using generated security password: 15b7e118-ffc9-4fc7-bc55-a6acc131d294
+Using generated security password: <redacted>
 
 This generated password is for development use only. Your security configuration must be updated before running your application in production.
 

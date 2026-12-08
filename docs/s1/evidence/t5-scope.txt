@@ -55,7 +55,7 @@
 2026-12-09T02:18:17.940+08:00  INFO 12776 --- [cdagent-backend] [           main] com.cdagent.scope.ScopeResolverTest      : No active profile set, falling back to 1 default profile: "default"
 2026-12-09T02:18:20.922+08:00  WARN 12776 --- [cdagent-backend] [           main] .s.s.UserDetailsServiceAutoConfiguration : 
 
-Using generated security password: 1c6b687d-cceb-43f9-b768-b9ae07d1f093
+Using generated security password: <redacted>
 
 This generated password is for development use only. Your security configuration must be updated before running your application in production.
 

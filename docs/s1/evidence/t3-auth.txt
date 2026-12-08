@@ -51,7 +51,7 @@
 2026-12-09T02:14:56.127+08:00  INFO 19676 --- [cdagent-backend] [           main] com.cdagent.security.LoginFlowTest       : No active profile set, falling back to 1 default profile: "default"
 2026-12-09T02:14:59.505+08:00  WARN 19676 --- [cdagent-backend] [           main] .s.s.UserDetailsServiceAutoConfiguration : 
 
-Using generated security password: ba2ad90d-1572-497c-ae2f-f9179b99e518
+Using generated security password: <redacted>
 
 This generated password is for development use only. Your security configuration must be updated before running your application in production.
 

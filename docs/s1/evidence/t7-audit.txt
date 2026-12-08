@@ -68,7 +68,7 @@
 2026-12-09T02:28:40.309+08:00  INFO 20936 --- [cdagent-backend] [           main] com.cdagent.audit.AuditQueryTest         : No active profile set, falling back to 1 default profile: "default"
 2026-12-09T02:28:43.278+08:00  WARN 20936 --- [cdagent-backend] [           main] .s.s.UserDetailsServiceAutoConfiguration : 
 
-Using generated security password: 9b8f97f9-47d1-4d6e-a7ac-c8c9ef42f0f9
+Using generated security password: <redacted>
 
 This generated password is for development use only. Your security configuration must be updated before running your application in production.
 
