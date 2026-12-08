@@ -93,6 +93,15 @@ create table user_store_scope (
   foreign key (tenant_id, store_id) references store (tenant_id, id)
 );
 
+create table user_region_scope (
+  tenant_id uuid not null,
+  user_id uuid not null,
+  region_code text not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, region_code),
+  foreign key (tenant_id, user_id) references app_user (tenant_id, id)
+);
+
 create table user_category_scope (
   tenant_id uuid not null,
   user_id uuid not null,

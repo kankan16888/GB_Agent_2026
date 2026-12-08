@@ -23,6 +23,7 @@ public final class AuthFixtures {
     public static final UUID MERCH_A = UUID.fromString("a7000000-0000-0000-0000-000000000003");
     public static final UUID SPECIALIST_A = UUID.fromString("a7000000-0000-0000-0000-000000000004");
     public static final UUID ADMIN_A = UUID.fromString("a7000000-0000-0000-0000-000000000005");
+    public static final UUID NOSCOPE_A = UUID.fromString("a7000000-0000-0000-0000-000000000006");
     public static final UUID STORE_B = UUID.fromString("b7000000-0000-0000-0000-000000000001");
     public static final UUID ADMIN_B = UUID.fromString("b7000000-0000-0000-0000-000000000002");
 
@@ -78,6 +79,7 @@ public final class AuthFixtures {
         insertUser(connection, MERCH_A, TENANT_A, "merch_a", "商品主管A", hash);
         insertUser(connection, SPECIALIST_A, TENANT_A, "specialist_a", "商品专员A", hash);
         insertUser(connection, ADMIN_A, TENANT_A, "admin_a", "管理员A", hash);
+        insertUser(connection, NOSCOPE_A, TENANT_A, "noscope_a", "无范围用户A", hash);
 
         insertUserRole(connection, TENANT_A, STORE_A, ROLE_STORE_MANAGER_A);
         insertUserRole(connection, TENANT_A, REGION_A, ROLE_REGIONAL_MANAGER_A);
@@ -86,6 +88,7 @@ public final class AuthFixtures {
         insertUserRole(connection, TENANT_A, ADMIN_A, ROLE_TENANT_ADMIN_A);
 
         insertUserStore(connection, TENANT_A, STORE_A, STORE_S001);
+        insertUserRegion(connection, TENANT_A, REGION_A, "EAST");
         insertUserCategory(connection, TENANT_A, MERCH_A, CATEGORY_C100);
         insertUserCategory(connection, TENANT_A, SPECIALIST_A, CATEGORY_C100);
     }
@@ -156,6 +159,19 @@ public final class AuthFixtures {
             statement.setObject(1, tenantId);
             statement.setObject(2, userId);
             statement.setObject(3, categoryId);
+            statement.executeUpdate();
+        }
+    }
+
+    private static void insertUserRegion(Connection connection, UUID tenantId, UUID userId, String regionCode)
+        throws Exception {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                insert into user_region_scope (tenant_id, user_id, region_code) values (?, ?, ?)
+                on conflict (user_id, region_code) do nothing
+                """)) {
+            statement.setObject(1, tenantId);
+            statement.setObject(2, userId);
+            statement.setString(3, regionCode);
             statement.executeUpdate();
         }
     }
