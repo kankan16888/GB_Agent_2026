@@ -1,5 +1,8 @@
-package com.cdagent.audit;
+package com.cdagent.admin;
 
+import com.cdagent.audit.AuditChainVerifier;
+import com.cdagent.audit.AuditRepository;
+import com.cdagent.audit.AuditWriter;
 import com.cdagent.auth.PermissionCode;
 import com.cdagent.auth.RequirePermission;
 import com.cdagent.tenant.TenantContext;
@@ -16,13 +19,14 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/admin/audit")
-public class AuditAdminController {
+@RequirePermission(PermissionCode.AUDIT_VIEW)
+public class AdminAuditController {
 
     private final AuditRepository auditRepository;
     private final AuditChainVerifier auditChainVerifier;
     private final AuditWriter auditWriter;
 
-    public AuditAdminController(AuditRepository auditRepository, AuditChainVerifier auditChainVerifier,
+    public AdminAuditController(AuditRepository auditRepository, AuditChainVerifier auditChainVerifier,
                                 AuditWriter auditWriter) {
         this.auditRepository = auditRepository;
         this.auditChainVerifier = auditChainVerifier;
@@ -30,7 +34,6 @@ public class AuditAdminController {
     }
 
     @GetMapping
-    @RequirePermission(PermissionCode.AUDIT_VIEW)
     public AuditRepository.AuditPage query(
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "50") int size,
@@ -52,7 +55,6 @@ public class AuditAdminController {
     }
 
     @PostMapping("/verify")
-    @RequirePermission(PermissionCode.AUDIT_VIEW)
     public AuditChainVerifier.VerifyResult verify() {
         return auditChainVerifier.verify(TenantContext.requireTenantId());
     }

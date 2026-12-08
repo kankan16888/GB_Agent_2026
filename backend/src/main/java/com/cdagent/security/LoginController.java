@@ -14,6 +14,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -93,6 +94,11 @@ public class LoginController {
         SecurityContextHolder.clearContext();
         auditWriter.append(tenantId, userId, "logout", "user", userId == null ? null : userId.toString(), "success",
             httpRequest.getRemoteAddr(), httpRequest.getHeader("User-Agent"), UUID.randomUUID().toString(), Map.of());
+    }
+
+    @GetMapping("/api/auth/csrf")
+    public Map<String, String> csrf(CsrfToken token) {
+        return Map.of("token", token.getToken(), "headerName", token.getHeaderName());
     }
 
     @GetMapping("/api/me")
