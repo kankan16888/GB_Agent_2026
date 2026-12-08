@@ -18,6 +18,14 @@ abstract class ScopeTestSupport extends AbstractIntegrationTest {
         return AuthFixtures.REGION_A;
     }
 
+    protected static UUID storeManagerId() {
+        return AuthFixtures.STORE_A;
+    }
+
+    protected static UUID specialistId() {
+        return AuthFixtures.SPECIALIST_A;
+    }
+
     protected static UUID merchManagerId() {
         return AuthFixtures.MERCH_A;
     }

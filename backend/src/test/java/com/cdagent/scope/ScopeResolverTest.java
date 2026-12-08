@@ -18,6 +18,17 @@ class ScopeResolverTest extends ScopeTestSupport {
     }
 
     @Test
+    void storeManagerAndSpecialistScopes() {
+        var storeManager = service.resolve(TENANT_A, storeManagerId());
+        assertEquals(List.of("S001"), storeManager.stores());
+        assertEquals(List.of(), storeManager.categories());
+
+        var specialist = service.resolve(TENANT_A, specialistId());
+        assertEquals(List.of("S001"), specialist.stores());
+        assertEquals(List.of("C110"), specialist.categories());
+    }
+
+    @Test
     void emptyScopeMeansNoDataNotEverything() {
         var ctx = service.resolve(TENANT_A, userWithoutScopeId());
         assertEquals(List.of(), ctx.stores());

@@ -38,6 +38,7 @@ public final class AuthFixtures {
     private static final UUID STORE_S001 = UUID.fromString("a5000000-0000-0000-0000-000000000001");
     private static final UUID STORE_S101 = UUID.fromString("b5000000-0000-0000-0000-000000000001");
     private static final UUID CATEGORY_C100 = UUID.fromString("a6000000-0000-0000-0000-000000000001");
+    private static final UUID CATEGORY_C110 = UUID.fromString("a6000000-0000-0000-0000-000000000002");
 
     private AuthFixtures() {
     }
@@ -88,9 +89,10 @@ public final class AuthFixtures {
         insertUserRole(connection, TENANT_A, ADMIN_A, ROLE_TENANT_ADMIN_A);
 
         insertUserStore(connection, TENANT_A, STORE_A, STORE_S001);
+        insertUserStore(connection, TENANT_A, SPECIALIST_A, STORE_S001);
         insertUserRegion(connection, TENANT_A, REGION_A, "EAST");
         insertUserCategory(connection, TENANT_A, MERCH_A, CATEGORY_C100);
-        insertUserCategory(connection, TENANT_A, SPECIALIST_A, CATEGORY_C100);
+        insertUserCategory(connection, TENANT_A, SPECIALIST_A, CATEGORY_C110);
     }
 
     private static void seedTenantB(Connection connection, String hash) throws Exception {
