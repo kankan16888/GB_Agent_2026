@@ -1,0 +1,12 @@
+{
+  "name": "@cdagent/infra",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate": "node scripts/validate-compose.mjs"
+  },
+  "devDependencies": {
+    "yaml": "^2.6.1"
+  }
+}

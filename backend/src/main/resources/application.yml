@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: cdagent-backend
+  datasource:
+    url: ${CDAGENT_DB_URL:}
+    username: ${CDAGENT_DB_USERNAME:}
+    password: ${CDAGENT_DB_PASSWORD:}
+  flyway:
+    enabled: true
+    schemas: public,audit
+    user: ${CDAGENT_MIGRATOR_USERNAME:}
+    password: ${CDAGENT_MIGRATOR_PASSWORD:}
+  session:
+    store-type: jdbc
+    jdbc:
+      initialize-schema: never
+
+server:
+  servlet:
+    session:
+      cookie:
+        name: CDAGENT_SESSION
+        http-only: true
+        same-site: lax
+
+cdagent:
+  db:
+    url: ${CDAGENT_DB_URL:}
+    username: ${CDAGENT_DB_USERNAME:}
+    password: ${CDAGENT_DB_PASSWORD:}
+    migrator-username: ${CDAGENT_MIGRATOR_USERNAME:}
+    migrator-password: ${CDAGENT_MIGRATOR_PASSWORD:}
+  session:
+    secret: ${CDAGENT_SESSION_SECRET:}
+  scope:
+    signing-key: ${CDAGENT_SCOPE_SIGNING_KEY:}
+  audit:
+    signing-key: ${CDAGENT_AUDIT_SIGNING_KEY:}
+  bootstrap:
+    enabled: ${CDAGENT_BOOTSTRAP_ENABLED:false}
