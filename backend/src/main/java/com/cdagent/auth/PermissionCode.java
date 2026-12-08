@@ -1,0 +1,16 @@
+package com.cdagent.auth;
+
+public enum PermissionCode {
+    SESSION_CREATE,
+    ARTIFACT_VIEW_OWN,
+    ARTIFACT_VIEW_SCOPE,
+    ARTIFACT_EXPORT,
+    TEMPLATE_UPLOAD,
+    TEMPLATE_MANAGE,
+    SHARE_ARTIFACT,
+    COST_VIEW,
+    USER_MANAGE,
+    SCOPE_MANAGE,
+    AUDIT_VIEW,
+    CONNECTION_MANAGE
+}
