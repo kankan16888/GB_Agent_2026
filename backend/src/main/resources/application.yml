@@ -38,3 +38,6 @@ cdagent:
     signing-key: ${CDAGENT_AUDIT_SIGNING_KEY:}
   bootstrap:
     enabled: ${CDAGENT_BOOTSTRAP_ENABLED:false}
+    tenant-code: ${CDAGENT_BOOTSTRAP_TENANT_CODE:}
+    admin-username: ${CDAGENT_BOOTSTRAP_ADMIN_USERNAME:}
+    admin-password: ${CDAGENT_BOOTSTRAP_ADMIN_PASSWORD:}

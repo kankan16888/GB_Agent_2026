@@ -25,6 +25,7 @@ public final class PostgresTestSupport {
     private static final String APP_USER = "cdagent_app";
 
     private static DataSource dataSource;
+    private static DataSource migratorDataSource;
 
     private PostgresTestSupport() {
     }
@@ -34,6 +35,11 @@ public final class PostgresTestSupport {
             dataSource = start();
         }
         return dataSource;
+    }
+
+    public static synchronized DataSource migratorDataSource() {
+        dataSource();
+        return migratorDataSource;
     }
 
     private static DataSource start() {
@@ -67,6 +73,7 @@ public final class PostgresTestSupport {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> dropDatabase(adminUrl, superUser, superPassword, dbName)));
 
         String dbUrl = "jdbc:postgresql://" + host + ":" + port + "/" + dbName;
+        migratorDataSource = new DriverManagerDataSource(dbUrl, MIGRATOR_USER, migratorPassword);
         migrate(dbUrl, migratorPassword);
         return new DriverManagerDataSource(dbUrl, APP_USER, appPassword);
     }
@@ -93,6 +100,7 @@ public final class PostgresTestSupport {
         }
 
         migrate(dbUrl, migratorPassword);
+        migratorDataSource = new DriverManagerDataSource(dbUrl, MIGRATOR_USER, migratorPassword);
         return new DriverManagerDataSource(dbUrl, APP_USER, appPassword);
     }
 
