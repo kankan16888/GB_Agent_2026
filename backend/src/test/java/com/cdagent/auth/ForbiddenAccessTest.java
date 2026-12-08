@@ -38,7 +38,7 @@ class ForbiddenAccessTest extends AbstractIntegrationTest {
     }
 
     private static long auditCount(String action) {
-        return JdbcClient.create(PostgresTestSupport.migratorDataSource())
+        return JdbcClient.create(PostgresTestSupport.adminDataSource())
             .sql("select count(*) from audit.audit_events where action = :action")
             .param("action", action)
             .query(Long.class)

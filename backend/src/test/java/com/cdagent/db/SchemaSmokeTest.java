@@ -31,7 +31,7 @@ class SchemaSmokeTest {
 
     @Test
     void seedsTwoTenantsAndFixedReferenceData() {
-        var jdbc = JdbcClient.create(PostgresTestSupport.dataSource());
+        var jdbc = JdbcClient.create(PostgresTestSupport.adminDataSource());
 
         assertEquals(2, jdbc.sql("select count(*) from tenant").query(Integer.class).single());
         assertEquals(5, jdbc.sql("select count(*) from app_role where tenant_id = '11111111-1111-1111-1111-111111111111'::uuid")

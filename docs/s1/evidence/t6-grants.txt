@@ -1,0 +1,46 @@
+﻿              object              |           privileges           
+----------------------------------+--------------------------------
+ audit.audit_chain_head           | INSERT, SELECT, UPDATE
+ audit.audit_events               | INSERT, SELECT
+ public.app_role                  | INSERT, SELECT, UPDATE
+ public.app_user                  | INSERT, SELECT, UPDATE
+ public.category                  | INSERT, SELECT, UPDATE
+ public.erp_connection            | DELETE, INSERT, SELECT, UPDATE
+ public.permission                | SELECT
+ public.role_permission           | DELETE, INSERT, SELECT, UPDATE
+ public.spring_session            | DELETE, INSERT, SELECT, UPDATE
+ public.spring_session_attributes | DELETE, INSERT, SELECT, UPDATE
+ public.store                     | INSERT, SELECT, UPDATE
+ public.tenant                    | SELECT
+ public.user_category_scope       | DELETE, INSERT, SELECT, UPDATE
+ public.user_region_scope         | DELETE, INSERT, SELECT, UPDATE
+ public.user_role                 | DELETE, INSERT, SELECT, UPDATE
+ public.user_store_scope          | DELETE, INSERT, SELECT, UPDATE
+(16 rows)
+
+     rolname      | rolsuper | rolbypassrls 
+------------------+----------+--------------
+ cdagent_app      | f        | f
+ cdagent_migrator | f        | f
+(2 rows)
+
+               tbl                | rls | forced 
+----------------------------------+-----+--------
+ audit.audit_chain_head           | f   | f
+ audit.audit_events               | t   | t
+ public.app_role                  | t   | t
+ public.app_user                  | t   | t
+ public.category                  | t   | t
+ public.erp_connection            | t   | t
+ public.permission                | f   | f
+ public.role_permission           | t   | t
+ public.spring_session            | f   | f
+ public.spring_session_attributes | f   | f
+ public.store                     | t   | t
+ public.tenant                    | f   | f
+ public.user_category_scope       | t   | t
+ public.user_region_scope         | t   | t
+ public.user_role                 | t   | t
+ public.user_store_scope          | t   | t
+(16 rows)
+

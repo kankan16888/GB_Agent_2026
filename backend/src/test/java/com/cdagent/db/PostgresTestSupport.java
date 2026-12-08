@@ -26,6 +26,7 @@ public final class PostgresTestSupport {
 
     private static DataSource dataSource;
     private static DataSource migratorDataSource;
+    private static DataSource adminDataSource;
 
     private PostgresTestSupport() {
     }
@@ -40,6 +41,11 @@ public final class PostgresTestSupport {
     public static synchronized DataSource migratorDataSource() {
         dataSource();
         return migratorDataSource;
+    }
+
+    public static synchronized DataSource adminDataSource() {
+        dataSource();
+        return adminDataSource;
     }
 
     private static DataSource start() {
@@ -74,6 +80,7 @@ public final class PostgresTestSupport {
 
         String dbUrl = "jdbc:postgresql://" + host + ":" + port + "/" + dbName;
         migratorDataSource = new DriverManagerDataSource(dbUrl, MIGRATOR_USER, migratorPassword);
+        adminDataSource = new DriverManagerDataSource(dbUrl, superUser, superPassword);
         migrate(dbUrl, migratorPassword);
         return new DriverManagerDataSource(dbUrl, APP_USER, appPassword);
     }
@@ -101,6 +108,7 @@ public final class PostgresTestSupport {
 
         migrate(dbUrl, migratorPassword);
         migratorDataSource = new DriverManagerDataSource(dbUrl, MIGRATOR_USER, migratorPassword);
+        adminDataSource = new DriverManagerDataSource(dbUrl, container.getUsername(), container.getPassword());
         return new DriverManagerDataSource(dbUrl, APP_USER, appPassword);
     }
 
