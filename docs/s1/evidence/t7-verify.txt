@@ -1,0 +1,43 @@
+﻿
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.3.6)
+
+2026-12-09T02:26:52.302+08:00  INFO 9156 --- [cdagent-backend] [           main] com.cdagent.audit.AuditVerifyMain        : Starting AuditVerifyMain v0.1.0-SNAPSHOT using Java 21.0.13.1 with PID 9156 (C:\Users\Administrator\Desktop\AI Dev\TraeWorkSpace\CDAgent\backend\target\cdagent-backend-0.1.0-SNAPSHOT.jar started by Administrator in C:\Users\Administrator\Desktop\AI Dev\TraeWorkSpace\CDAgent)
+2026-12-09T02:26:52.307+08:00  INFO 9156 --- [cdagent-backend] [           main] com.cdagent.audit.AuditVerifyMain        : No active profile set, falling back to 1 default profile: "default"
+2026-12-09T02:26:58.956+08:00  INFO 9156 --- [cdagent-backend] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:55432/cdagent_verify_tmp (PostgreSQL 16.14)
+2026-12-09T02:26:59.076+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
+2026-12-09T02:26:59.080+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 4 migrations (execution time 00:00.053s)
+2026-12-09T02:26:59.086+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.core.internal.database.base.Schema   : Creating schema "audit" ...
+2026-12-09T02:26:59.098+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
+2026-12-09T02:26:59.471+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": null
+2026-12-09T02:26:59.542+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - schema"
+2026-12-09T02:26:59.776+08:00  WARN 9156 --- [cdagent-backend] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: schema "audit" already exists, skipping (SQL State: 42P06 - Error Code: 0)
+2026-12-09T02:26:59.845+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "2 - seed"
+2026-12-09T02:26:59.892+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "3 - rls"
+2026-12-09T02:26:59.909+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: policy "tenant_isolation" for relation "app_user" does not exist, skipping
+2026-12-09T02:26:59.909+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: policy "tenant_isolation" for relation "app_role" does not exist, skipping
+2026-12-09T02:26:59.909+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: policy "tenant_isolation" for relation "role_permission" does not exist, skipping
+2026-12-09T02:26:59.909+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: policy "tenant_isolation" for relation "user_role" does not exist, skipping
+2026-12-09T02:26:59.910+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: policy "tenant_isolation" for relation "store" does not exist, skipping
+2026-12-09T02:26:59.910+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: policy "tenant_isolation" for relation "category" does not exist, skipping
+2026-12-09T02:26:59.910+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: policy "tenant_isolation" for relation "user_store_scope" does not exist, skipping
+2026-12-09T02:26:59.910+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: policy "tenant_isolation" for relation "user_region_scope" does not exist, skipping
+2026-12-09T02:26:59.910+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: policy "tenant_isolation" for relation "user_category_scope" does not exist, skipping
+2026-12-09T02:26:59.910+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: policy "tenant_isolation" for relation "erp_connection" does not exist, skipping
+2026-12-09T02:26:59.912+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: policy "tenant_isolation" for relation "audit.audit_events" does not exist, skipping
+2026-12-09T02:26:59.931+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - audit append only"
+2026-12-09T02:26:59.936+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: trigger "audit_events_no_mutation" for relation "audit.audit_events" does not exist, skipping
+2026-12-09T02:26:59.971+08:00  INFO 9156 --- [cdagent-backend] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 4 migrations to schema "public", now at version v4 (execution time 00:00.340s)
+2026-12-09T02:27:01.293+08:00  INFO 9156 --- [cdagent-backend] [           main] com.cdagent.audit.AuditVerifyMain        : Started AuditVerifyMain in 10.695 seconds (process running for 13.446)
+2026-12-09T02:27:01.413+08:00  INFO 9156 --- [cdagent-backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-09T02:27:01.783+08:00  INFO 9156 --- [cdagent-backend] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@566f1852
+2026-12-09T02:27:01.801+08:00  INFO 9156 --- [cdagent-backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+valid=true checked=0 firstBrokenAuditId=null
+2026-12-09T02:27:02.203+08:00  INFO 9156 --- [cdagent-backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown initiated...
+2026-12-09T02:27:02.222+08:00  INFO 9156 --- [cdagent-backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown completed.
