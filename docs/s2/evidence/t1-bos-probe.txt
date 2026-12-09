@@ -1,0 +1,4 @@
+{
+  "status" : "BLOCKED",
+  "error" : "missing BOS_BASE_URL/BOS_APPKEY/BOS_APPSECRET"
+}

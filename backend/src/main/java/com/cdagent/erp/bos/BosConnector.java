@@ -1,0 +1,333 @@
+package com.cdagent.erp.bos;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Bos 连接器：签名、信封、分页拉全、超时与有限重试、错误归一、本地限流与 SSRF 白名单。
+ * 日志与异常消息不得出现 appSecret 或完整签名。
+ */
+public final class BosConnector {
+
+    private static final int MAX_RETRIES = 2;
+    private static final long RETRY_BACKOFF_MS = 100;
+    private static final int MAX_PAGES = 10_000;
+    // 连接自检使用的表为待验证假设，真实环境确认后调整。
+    private static final String PING_TABLE = "C_ORDER";
+    private static final TypeReference<Map<String, Object>> ROW_TYPE = new TypeReference<>() {
+    };
+
+    private final String baseUrl;
+    private final String appkey;
+    private final String appSecret;
+    private final String envelope;
+    private final int pageSize;
+    private final int timeoutMs;
+    private final List<String> allowedHosts;
+    private final BosRateLimiter rateLimiter;
+    private final HttpClient httpClient;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public BosConnector(String baseUrl, String appkey, String appSecret, String envelope,
+                        int pageSize, Duration timeout, int rateLimitPerMinute, List<String> allowedHosts) {
+        this.baseUrl = Objects.requireNonNull(baseUrl, "baseUrl");
+        this.appkey = Objects.requireNonNull(appkey, "appkey");
+        this.appSecret = Objects.requireNonNull(appSecret, "appSecret");
+        this.envelope = normalizeEnvelope(envelope);
+        if (pageSize <= 0) {
+            throw new IllegalArgumentException("pageSize must be positive");
+        }
+        if (timeout == null || timeout.isNegative() || timeout.isZero()) {
+            throw new IllegalArgumentException("timeout must be positive");
+        }
+        this.pageSize = pageSize;
+        this.timeoutMs = (int) timeout.toMillis();
+        this.allowedHosts = allowedHosts == null ? List.of() : List.copyOf(allowedHosts);
+        this.rateLimiter = new BosRateLimiter(rateLimitPerMinute);
+        this.httpClient = HttpClient.newBuilder()
+            .connectTimeout(timeout)
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .build();
+    }
+
+    public BosPageResult query(BosQuery query) {
+        Objects.requireNonNull(query, "query");
+        List<Map<String, Object>> rows = new ArrayList<>();
+        int offset = 0;
+        int totalRows = -1;
+        int pages = 0;
+
+        while (true) {
+            Map<String, Object> params = new LinkedHashMap<>(query.params());
+            params.put("start", offset);
+            params.put("range", pageSize);
+            params.put("count", true);
+
+            BosResponse response = executeWithRetries("Query", params);
+            JsonNode transaction = transaction(response.body());
+            int code = transaction.path("code").asInt(-1);
+            if (code != 0) {
+                throw BosErrorMapper.transactionError(code, transaction.path("message").asText(""));
+            }
+
+            JsonNode page = transaction.path("rows");
+            if (!page.isArray()) {
+                throw new BosProtocolException("Bos 响应缺少 rows 字段");
+            }
+            for (JsonNode row : page) {
+                rows.add(toRow(row, params));
+            }
+            pages++;
+
+            if (totalRows < 0 && transaction.has("count")) {
+                totalRows = transaction.path("count").asInt(rows.size());
+            }
+
+            if (page.isEmpty() || page.size() < pageSize) {
+                break;
+            }
+            offset += page.size();
+            if (totalRows >= 0 && rows.size() >= totalRows) {
+                break;
+            }
+            if (pages >= MAX_PAGES) {
+                throw new BosProtocolException("Bos 分页次数超过安全上限");
+            }
+        }
+
+        return new BosPageResult(rows, totalRows < 0 ? rows.size() : totalRows, pages);
+    }
+
+    public BosPing ping() {
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("table", PING_TABLE);
+        params.put("columns", List.of("id"));
+        params.put("start", 0);
+        params.put("range", 1);
+        params.put("count", false);
+
+        long begin = System.nanoTime();
+        BosResponse response = executeWithRetries("Query", params);
+        long latencyMs = (System.nanoTime() - begin) / 1_000_000;
+        return new BosPing(true, latencyMs, response.version());
+    }
+
+    private BosResponse executeWithRetries(String command, Map<String, Object> params) {
+        int attempt = 0;
+        while (true) {
+            rateLimiter.acquire();
+            try {
+                return execute(command, params);
+            } catch (BosTimeoutException e) {
+                if (attempt >= MAX_RETRIES) {
+                    throw e;
+                }
+            } catch (BosProtocolException e) {
+                if (!e.retryable() || attempt >= MAX_RETRIES) {
+                    throw e;
+                }
+            }
+            attempt++;
+            sleepBeforeRetry();
+        }
+    }
+
+    private BosResponse execute(String command, Map<String, Object> params) {
+        ensureAllowedHost();
+        String timestamp = BosSigner.timestamp(Instant.now());
+        String sign = BosSigner.sign(appkey, timestamp, appSecret);
+
+        URI uri = URI.create(baseUrl
+            + (baseUrl.contains("?") ? "&" : "?")
+            + "sip_appkey=" + URLEncoder.encode(appkey, StandardCharsets.UTF_8)
+            + "&sip_timestamp=" + URLEncoder.encode(timestamp, StandardCharsets.UTF_8)
+            + "&sip_sign=" + sign);
+
+        Object body = "v2".equals(envelope)
+            ? BosEnvelope.v2(command, params)
+            : BosEnvelope.v08(command, params);
+
+        HttpRequest request;
+        try {
+            request = HttpRequest.newBuilder(uri)
+                .timeout(Duration.ofMillis(timeoutMs))
+                .header("Content-Type", "application/json; charset=utf-8")
+                .POST(HttpRequest.BodyPublishers.ofString(
+                    objectMapper.writeValueAsString(body), StandardCharsets.UTF_8))
+                .build();
+        } catch (IOException e) {
+            throw new BosProtocolException("Bos 请求构建失败", e, false);
+        }
+
+        HttpResponse<String> response;
+        try {
+            response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        } catch (HttpTimeoutException e) {
+            throw new BosTimeoutException("Bos 请求超时", e);
+        } catch (IOException e) {
+            throw new BosProtocolException("Bos 请求失败", e, true);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new BosTimeoutException("Bos 请求被中断", e);
+        }
+
+        int status = response.statusCode();
+        if (status == 401 || status == 403) {
+            throw new BosAuthException("Bos 认证失败（HTTP " + status + "）");
+        }
+        if (status == 429) {
+            throw new BosRateLimitedException("Bos 服务端限流（HTTP 429）");
+        }
+        if (status >= 500) {
+            throw new BosProtocolException("Bos 服务端错误（HTTP " + status + "）", true);
+        }
+        if (status / 100 != 2) {
+            throw new BosProtocolException("Bos 请求被拒绝（HTTP " + status + "）");
+        }
+
+        String sipStatus = response.headers().firstValue("sip_status").orElse("");
+        if (!"9999".equals(sipStatus)) {
+            throw BosErrorMapper.sipStatus(sipStatus);
+        }
+
+        JsonNode bodyNode;
+        try {
+            bodyNode = objectMapper.readTree(response.body());
+        } catch (IOException e) {
+            throw new BosProtocolException("Bos 响应不是合法 JSON", e, false);
+        }
+        if (bodyNode == null || !bodyNode.isArray()) {
+            throw new BosProtocolException("Bos 响应不是 transaction 数组");
+        }
+        return new BosResponse(bodyNode, response.headers().firstValue("sip_version").orElse(null));
+    }
+
+    private void ensureAllowedHost() {
+        URI uri;
+        try {
+            uri = URI.create(baseUrl);
+        } catch (IllegalArgumentException e) {
+            throw new BosProtocolException("Bos 地址不合法");
+        }
+        String host = uri.getHost();
+        if (host == null || uri.getScheme() == null) {
+            throw new BosProtocolException("Bos 地址缺少主机名");
+        }
+        boolean allowed = allowedHosts.stream().anyMatch(candidate -> candidate.equalsIgnoreCase(host));
+        if (!allowed) {
+            throw new BosProtocolException("Bos 主机不在 SSRF 白名单内");
+        }
+    }
+
+    private JsonNode transaction(JsonNode body) {
+        if (!body.isArray() || body.isEmpty()) {
+            throw new BosProtocolException("Bos 响应缺少 transaction");
+        }
+        return body.get(0);
+    }
+
+    private Map<String, Object> toRow(JsonNode row, Map<String, Object> params) {
+        if (row.isObject()) {
+            return objectMapper.convertValue(row, ROW_TYPE);
+        }
+        if (row.isArray()) {
+            List<?> columns = params.get("columns") instanceof List<?> list ? list : List.of();
+            Map<String, Object> mapped = new LinkedHashMap<>();
+            for (int i = 0; i < row.size(); i++) {
+                String key = i < columns.size() ? String.valueOf(columns.get(i)) : "c" + i;
+                mapped.put(key, objectMapper.convertValue(row.get(i), Object.class));
+            }
+            return mapped;
+        }
+        throw new BosProtocolException("Bos 返回行格式不正确");
+    }
+
+    private static String normalizeEnvelope(String value) {
+        String normalized = value == null ? "v08" : value.trim().toLowerCase();
+        if (!"v08".equals(normalized) && !"v2".equals(normalized)) {
+            throw new IllegalArgumentException("unsupported envelope: " + value);
+        }
+        return normalized;
+    }
+
+    private static void sleepBeforeRetry() {
+        try {
+            Thread.sleep(RETRY_BACKOFF_MS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new BosTimeoutException("Bos 重试被中断", e);
+        }
+    }
+
+    public record BosQuery(Map<String, Object> params) {
+        public BosQuery {
+            params = Map.copyOf(Objects.requireNonNull(params, "params"));
+        }
+    }
+
+    public record BosPageResult(List<Map<String, Object>> rows, int totalRows, int pages) {
+    }
+
+    public record BosPing(boolean ok, long latencyMs, String version) {
+    }
+
+    private record BosResponse(JsonNode body, String version) {
+    }
+
+    public static class BosAuthException extends RuntimeException {
+        public BosAuthException(String message) {
+            super(message);
+        }
+    }
+
+    public static class BosTimeoutException extends RuntimeException {
+        public BosTimeoutException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
+    public static class BosRateLimitedException extends RuntimeException {
+        public BosRateLimitedException(String message) {
+            super(message);
+        }
+    }
+
+    public static class BosProtocolException extends RuntimeException {
+
+        private final boolean retryable;
+
+        public BosProtocolException(String message) {
+            this(message, null, false);
+        }
+
+        public BosProtocolException(String message, boolean retryable) {
+            this(message, null, retryable);
+        }
+
+        public BosProtocolException(String message, Throwable cause, boolean retryable) {
+            super(message, cause);
+            this.retryable = retryable;
+        }
+
+        public boolean retryable() {
+            return retryable;
+        }
+    }
+}

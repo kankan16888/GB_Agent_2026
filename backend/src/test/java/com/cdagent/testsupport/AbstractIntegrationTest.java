@@ -32,6 +32,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     "cdagent.session.secret=0123456789abcdef0123456789abcdef",
     "cdagent.scope.signing-key=0123456789abcdef0123456789abcdef",
     "cdagent.audit.signing-key=0123456789abcdef0123456789abcdef",
+    "cdagent.erp.secret-key=0123456789abcdef0123456789abcdef",
+    "cdagent.erp.allowed-hosts=localhost",
     "cdagent.bootstrap.enabled=false"
 })
 @AutoConfigureMockMvc

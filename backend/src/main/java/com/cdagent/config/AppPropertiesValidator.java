@@ -31,6 +31,9 @@ public final class AppPropertiesValidator {
         AppProperties.Audit audit = props.audit();
         requireSecret(violations, "cdagent.audit.signing-key", audit == null ? null : audit.signingKey());
 
+        AppProperties.Erp erp = props.erp();
+        requireSecret(violations, "cdagent.erp.secret-key", erp == null ? null : erp.secretKey());
+
         return violations;
     }
 

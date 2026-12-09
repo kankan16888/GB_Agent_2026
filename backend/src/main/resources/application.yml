@@ -36,6 +36,9 @@ cdagent:
     signing-key: ${CDAGENT_SCOPE_SIGNING_KEY:}
   audit:
     signing-key: ${CDAGENT_AUDIT_SIGNING_KEY:}
+  erp:
+    secret-key: ${CDAGENT_ERP_SECRET_KEY:}
+    allowed-hosts: ${CDAGENT_ERP_ALLOWED_HOSTS:}
   bootstrap:
     enabled: ${CDAGENT_BOOTSTRAP_ENABLED:false}
     tenant-code: ${CDAGENT_BOOTSTRAP_TENANT_CODE:}
