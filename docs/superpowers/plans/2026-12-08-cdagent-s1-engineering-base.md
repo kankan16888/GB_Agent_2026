@@ -56,7 +56,11 @@ S1 专用判定：
 - 若 `-Pembedded-pg`（真实 PostgreSQL 16 二进制，非 H2）能跑通同一套 Flyway + RLS 用例，则“多租户隔离/审计”交付项可记 `PASS (embedded PG)`，同时环境项 `docker compose` 仍记 `BLOCKED`。
 - 任何替代验证都必须在证据中写明“未验证的部分”，不得用单元测试替代 RLS 实测。
 
-## 0. 开工前待确认的 4 个决定
+## 0. 执行状态（2026-12-09 更新）
+
+S1-T1～S1-T9 已执行完成，验收结论 **CONDITIONAL GO**，详见 [S1-验收报告](../../s1/S1-验收报告.md) 与 [证据索引](../../s1/evidence/index.md)。各 Task 内的步骤复选框保留为原始执行清单，未逐项回填；实际状态以下方任务总览与验收报告为准。当前唯一遗留阻断为 CI 首跑（`feat/s1-base` 未推送远端）。
+
+## 0.1 开工前待确认的 4 个决定
 
 | # | 决定 | 默认值（未拍板按此执行） | 影响 |
 |---|---|---|---|
@@ -67,17 +71,17 @@ S1 专用判定：
 
 ## 1. 任务总览
 
-| ID | 任务 | 依赖 | 主要产出 | 证据 |
-|---|---|---|---|---|
-| S1-T1 | 仓库骨架、CI、Compose、配置校验 | 无 | `backend/`、`frontend/`、`dsh/`、`infra/`、CI | `t1-*.txt` |
-| S1-T2 | 领域模型与 Flyway 基线 | T1 | `V1__schema.sql`、`V2__seed.sql` | `t2-*.txt` |
-| S1-T3 | 登录、会话、租户上下文 | T2 | `security/`、`tenant/`、审计写入 | `t3-*.txt` |
-| S1-T4 | RBAC 四角色 + 权限点 | T3 | `auth/`、权限矩阵测试 | `t4-*.txt` |
-| S1-T5 | 范围模型、解析、签名上下文、快照 | T3 | `scope/`、范围裁决测试 | `t5-*.txt` |
-| S1-T6 | RLS 强制 + 跨租户测试 | T2、T5 | `V3__rls.sql`、`TenantIsolationTest` | `t6-*.txt` |
-| S1-T7 | 审计只追加 + 哈希链 + 查询 | T3 | 追加限制、链校验、审计查询 | `t7-*.txt` |
-| S1-T8 | 管理端最小页面 | T4–T7 | 登录 + 4 个管理页 + 范围徽章 | `t8-*.png` |
-| S1-T9 | 出口验收与签字 | T1–T8 | `S1-验收报告.md`、签字页 | `acceptance.md` |
+| ID | 任务 | 依赖 | 主要产出 | 证据 | 状态 |
+|---|---|---|---|---|---|
+| S1-T1 | 仓库骨架、CI、Compose、配置校验 | 无 | `backend/`、`frontend/`、`dsh/`、`infra/`、CI | `t1-*.txt` | PASS（Compose 运行由 T9 补验） |
+| S1-T2 | 领域模型与 Flyway 基线 | T1 | `V1__schema.sql`、`V2__seed.sql` | `t2-*.txt` | PASS |
+| S1-T3 | 登录、会话、租户上下文 | T2 | `security/`、`tenant/`、审计写入 | `t3-*.txt` | PASS |
+| S1-T4 | RBAC 四角色 + 权限点 | T3 | `auth/`、权限矩阵测试 | `t4-*.txt` | PASS |
+| S1-T5 | 范围模型、解析、签名上下文、快照 | T3 | `scope/`、范围裁决测试 | `t5-*.txt` | PASS |
+| S1-T6 | RLS 强制 + 跨租户测试 | T2、T5 | `V3__rls.sql`、`TenantIsolationTest` | `t6-*.txt` | PASS |
+| S1-T7 | 审计只追加 + 哈希链 + 查询 | T3 | 追加限制、链校验、审计查询 | `t7-*.txt` | PASS |
+| S1-T8 | 管理端最小页面 | T4–T7 | 登录 + 4 个管理页 + 范围徽章 | `t8-*.png` | PASS |
+| S1-T9 | 出口验收与签字 | T1–T8 | `S1-验收报告.md`、签字页 | `acceptance.md` | PASS（CI 首跑 BLOCKED） |
 
 ---
 
@@ -1186,16 +1190,16 @@ git commit -m "docs: publish s1 acceptance report"
 
 ## 2. S1 出口检查
 
-- [ ] A2 多租户隔离：应用账号下租户 A/B 互查 0 行；未设置 `app.tenant_id` 返回 0 行；跨租户写入被拒绝。
-- [ ] A3 审计：登录、登出、失败登录、用户变更、范围变更、审计查看、越权尝试 100% 留痕；链校验 `valid=true`。
-- [ ] 审计账号对 `audit.audit_events` 无 `UPDATE` / `DELETE`；触发器阻止修改；篡改可被 `firstBrokenAuditId` 定位。
-- [ ] 四类业务角色的范围样例全部正确：店长 `S001`；区域经理 `S001/S002/S003`；商品主管 `C100` 树；商品专员 `S001 + C110`。
-- [ ] 空范围返回空集合，不得解释为“全部”。
-- [ ] 伪造 `X-Tenant-Id` / `tenantId` 参数无效，且被审计。
-- [ ] 前端顶栏始终显示范围徽章；无权限路由显示 `403`。
-- [ ] `docker compose up -d` 一条命令启动：Docker 可用时 PASS；不可用时 BLOCKED 且记录替代验证。
-- [ ] `mvn -B verify`、`npm test`、`npm run build`、`npm --prefix dsh test`、`npm --prefix infra run validate` 全绿。
-- [ ] CI 工作流文件存在，首次推送后结果记录到证据（可为 BLOCKED，若远端 Actions 未启用）。
+- [x] A2 多租户隔离：应用账号下租户 A/B 互查 0 行；未设置 `app.tenant_id` 返回 0 行；跨租户写入被拒绝。
+- [x] A3 审计：登录、登出、失败登录、用户变更、范围变更、审计查看、越权尝试 100% 留痕；链校验 `valid=true`。
+- [x] 审计账号对 `audit.audit_events` 无 `UPDATE` / `DELETE`；触发器阻止修改；篡改可被 `firstBrokenAuditId` 定位。
+- [x] 四类业务角色的范围样例全部正确：店长 `S001`；区域经理 `S001/S002/S003`；商品主管 `C100` 树；商品专员 `S001 + C110`。
+- [x] 空范围返回空集合，不得解释为“全部”。
+- [x] 伪造 `X-Tenant-Id` / `tenantId` 参数无效，且被审计（已登录场景）。
+- [x] 前端顶栏始终显示范围徽章；无权限路由显示 `403`。
+- [x] `docker compose up -d` 一条命令启动：通过局域网 Rocky Docker 主机验证（需附加 `infra/docker-compose.vm.yml`）。
+- [x] `mvn -B verify`、`npm test`、`npm run build`、`npm --prefix dsh test`、`npm --prefix infra run validate` 全绿。
+- [ ] CI 工作流文件存在，首次推送后结果记录到证据（可为 BLOCKED，若远端 Actions 未启用）——当前 **BLOCKED**：`feat/s1-base` 尚未推送远端。
 
 ## 3. S1 不做（防止范围蔓延）
 
