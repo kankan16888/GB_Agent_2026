@@ -1,0 +1,29 @@
+﻿# docker version
+Client: Docker Engine - Community
+ Version:           29.10.1
+ API version:       1.45 (downgraded from 1.57)
+ Go version:        go1.27.4
+ Git commit:        c48360f
+ Built:             Tue Nov 24 19:49:13 2026
+ OS/Arch:           windows/amd64
+ Context:           default
+
+Server:
+ Engine:
+  Version:          26.1.5+dfsg1
+  API version:      1.45 (minimum version 1.24)
+  Go version:       go1.24.4
+  Git commit:       411e817
+  Built:            Thu Aug 13 05:35:48 2026
+  OS/Arch:          linux/amd64
+  Experimental:     false
+ containerd:
+  Version:          1.7.24~ds1
+  GitCommit:        1.7.24~ds1-6+deb13u1
+ runc:
+  Version:          1.1.15+ds1
+  GitCommit:        1.1.15+ds1-2+deb13u1
+ docker-init:
+  Version:          0.19.0
+  GitCommit:        
+Server=26.1.5+dfsg1 Driver=overlay2 OS=Debian GNU/Linux 13 (trixie) Mirrors=[https://docker.m.daocloud.io/ https://docker.1ms.run/ https://dockerproxy.net/]

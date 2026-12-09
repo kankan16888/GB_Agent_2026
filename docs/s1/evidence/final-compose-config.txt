@@ -1,0 +1,2 @@
+﻿# compose config
+config_exit=0
