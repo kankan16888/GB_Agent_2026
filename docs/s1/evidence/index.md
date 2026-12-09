@@ -27,7 +27,7 @@
 | S1-T9 Compose 静态校验 | PASS | `npm --prefix infra run validate` | `final-compose.txt` | 输出 `compose ok` |
 | S1-T9 Docker/Compose 运行 | PASS | `docker compose -f infra/docker-compose.yml -f infra/docker-compose.vm.yml --env-file infra/.env up -d postgres` | `final-docker-engine.txt`、`final-compose-config.txt`、`final-compose-up.txt`、`t0-docker-vm.md` | 容器 `healthy`，初始化角色存在；Windows `192.168.1.202:55432` 连通 |
 | S1-T9 Testcontainers | PASS | `DOCKER_HOST=tcp://192.168.1.202:2375 mvn verify` | `final-testcontainers.txt` | 45 个测试全绿，Testcontainers 1.21.4 在真实容器上跑 Flyway/RLS/审计 |
-| S1-T9 CI 首跑 | BLOCKED | GitHub Actions | `.github/workflows/ci.yml` | 工作流文件已提交，未推送远端，无运行结果 |
+| S1-T9 CI 首跑 | PASS（2026-12-09 补验） | `gh run watch 48293324033` | `ci-first-run.md` | 三个作业全部 success；链接见证据文件 |
 
 ## 说明
 

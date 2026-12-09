@@ -1199,7 +1199,7 @@ git commit -m "docs: publish s1 acceptance report"
 - [x] 前端顶栏始终显示范围徽章；无权限路由显示 `403`。
 - [x] `docker compose up -d` 一条命令启动：通过局域网 Rocky Docker 主机验证（需附加 `infra/docker-compose.vm.yml`）。
 - [x] `mvn -B verify`、`npm test`、`npm run build`、`npm --prefix dsh test`、`npm --prefix infra run validate` 全绿。
-- [ ] CI 工作流文件存在，首次推送后结果记录到证据（可为 BLOCKED，若远端 Actions 未启用）——当前 **BLOCKED**：`feat/s1-base` 尚未推送远端。
+- [x] CI 工作流文件存在，首次推送后结果记录到证据——已解除：run `48293324033`，backend/frontend/dsh 全部 success，见 `docs/s1/evidence/ci-first-run.md`。
 
 ## 3. S1 不做（防止范围蔓延）
 
