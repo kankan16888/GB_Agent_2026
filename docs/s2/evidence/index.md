@@ -8,6 +8,7 @@
 | S2-T1 Bos 连接器（Mock 契约） | PASS（mock） | `mvn -q -f backend/pom.xml -Dtest=BosSignerTest,BosEnvelopeTest,SecretCipherTest,BosConnectorTest,AppPropertiesValidatorTest test` | `t1-bos.txt` | 21 个测试通过；分页、401 不重试、500/超时重试、错误归一、限流、密文往返 |
 | S2-T1 真实 Bos 探针 | BLOCKED | `mvn -q -f backend/pom.xml "-Dexec.mainClass=com.cdagent.erp.ErpProbeMain" exec:java` | `t1-bos-probe.txt` | 缺 `BOS_BASE_URL/BOS_APPKEY/BOS_APPSECRET`；未连接真实环境 |
 | S2-T1 全量回归（V5 迁移） | PASS | `mvn -B -f backend/pom.xml verify` | 本文件记录 | 64 个测试全部通过；Testcontainers 真实 PostgreSQL 16 上应用 V1–V5 |
+| S2-T1 CI | PASS | `gh run watch 48295787077` | 本文件记录 | 提交 `25776d3`；backend/frontend/dsh 三个作业 success |
 
 ## 说明
 
