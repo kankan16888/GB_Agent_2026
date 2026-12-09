@@ -1,11 +1,12 @@
-# 仅用于 VirtualBox Linux VM 提供 Docker 引擎的场景：
+# 仅用于 Docker 守护进程运行在另一台 Linux 主机（虚拟机）的场景：
 # docker compose -f infra/docker-compose.yml -f infra/docker-compose.vm.yml --env-file infra/.env up -d
 # 说明：
 #   1. 绑定挂载的源路径属于远端（VM）文件系统，需先把 infra/db/init 复制到 VM 的 /opt/cdagent/db-init。
-#   2. 端口改为 0.0.0.0:55432，便于通过 VirtualBox NAT 转发从 Windows 访问。
+#   2. 端口改为 0.0.0.0:55432，便于从 Windows 直接访问；NAT 场景需再做端口转发。
+#   3. 挂载加 z 标签，适配 Rocky/RHEL 默认的 SELinux enforcing。
 services:
   postgres:
     volumes:
-      - /opt/cdagent/db-init:/docker-entrypoint-initdb.d:ro
+      - /opt/cdagent/db-init:/docker-entrypoint-initdb.d:ro,z
     ports: !override
       - "55432:5432"

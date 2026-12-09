@@ -1,10 +1,10 @@
 ﻿# compose ps
 NAME               IMAGE         COMMAND                  SERVICE    CREATED          STATUS                    PORTS
-infra-postgres-1   postgres:16   "docker-entrypoint.s…"   postgres   57 seconds ago   Up 54 seconds (healthy)   0.0.0.0:55432->5432/tcp, [::]:55432->5432/tcp
+infra-postgres-1   postgres:16   "docker-entrypoint.s…"   postgres   16 minutes ago   Up 16 minutes (healthy)   0.0.0.0:55432->5432/tcp, [::]:55432->5432/tcp
                                  List of roles
     Role name     |                         Attributes                         
 ------------------+------------------------------------------------------------
  cdagent_app      | 
  cdagent_migrator | Superuser, Create role, Create DB, Replication, Bypass RLS
 
-tcp_55433=True
+tcp_55432=True
