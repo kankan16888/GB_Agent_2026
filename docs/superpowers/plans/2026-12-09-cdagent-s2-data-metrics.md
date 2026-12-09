@@ -49,6 +49,10 @@ S2 专用判定：
 - 无客户 ERP 报表时，L1/L2/L3 对账可先对固定夹具跑通并记 `PASS (fixture)`；客户口径签字记 `BLOCKED`。
 - 未执行的检查明确写“未运行”；不得用单元测试替代真实 ERP 或客户对账。
 
+## 0.0 执行状态（2026-12-09）
+
+S2-T1 已实现：新增连接器、凭据加密、SSRF 白名单与 V5 迁移；Mock 契约测试 21 个通过，后端全量 64 个测试通过（Testcontainers 真实 PostgreSQL 16 应用 V1–V5）。真实 Bos 探针因缺少 `BOS_BASE_URL/BOS_APPKEY/BOS_APPSECRET` 记 `BLOCKED`。其余任务未开始。
+
 ---
 
 ## 0. 开工前待确认的决定
@@ -67,7 +71,7 @@ S2 专用判定：
 
 | ID | 任务 | 依赖 | 主要产出 | 证据 | 状态 |
 |---|---|---|---|---|---|
-| S2-T1 | Bos 连接器（签名/信封/分页/超时/重试/错误归一/限流/凭据加密/SSRF 白名单） | S1 | `erp/`、`V5__erp_connection.sql` | `t1-*.txt` | 未开始 |
+| S2-T1 | Bos 连接器（签名/信封/分页/超时/重试/错误归一/限流/凭据加密/SSRF 白名单） | S1 | `erp/`、`V5__erp_connection.sql` | `t1-*.txt` | PASS（Mock 契约）；真实探针 BLOCKED |
 | S2-T2 | 表/字段字典导入、版本化、维度解析 | T1 | `dictionary/`、`V6__dictionary.sql` | `t2-*.txt` | 未开始 |
 | S2-T3 | MCP 只读工具注册表与工具集 | T1 | `mcp/`、`resources/mcp/tools.json` | `t3-*.txt` | 未开始 |
 | S2-T4 | 工具网关（身份/角色/白名单/参数/范围注入/限额/脱敏/审计） | T1、T3、S1-T5 | `toolgateway/` | `t4-*.txt` | 未开始 |
