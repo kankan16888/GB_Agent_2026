@@ -177,6 +177,32 @@ class BosConnectorTest {
         assertTrue(ping.latencyMs() >= 0);
     }
 
+    @Test
+    void queryPageReadsSinglePageWithOffset() throws Exception {
+        stubPage(100, pageJson(230, 100, 200));
+
+        BosConnector.BosPageResult page = connector(60).queryPage(query(), 100, 100);
+
+        assertEquals(100, page.rows().size());
+        assertEquals(230, page.totalRows());
+        assertEquals(1, page.pages());
+        assertEquals("row-100", page.rows().get(0).get("name"));
+    }
+
+    @Test
+    void countRequestsSingleRowAndReturnsTotal() throws Exception {
+        server.stubFor(post(urlPathEqualTo("/"))
+            .withRequestBody(containing("\"range\":1"))
+            .willReturn(aResponse()
+                .withStatus(200)
+                .withHeader("Content-Type", "application/json")
+                .withHeader("sip_status", "9999")
+                .withBody(pageJson(230, 0, 1))));
+
+        assertEquals(230, connector(60).count(query()));
+        server.verify(1, postRequestedFor(urlPathEqualTo("/")));
+    }
+
     private BosConnector connector(int rateLimitPerMinute) {
         return new BosConnector(server.baseUrl(), APPKEY, SECRET, "v08", 100,
             Duration.ofSeconds(2), rateLimitPerMinute, List.of("localhost"));

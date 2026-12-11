@@ -75,35 +75,17 @@ public final class BosConnector {
         int pages = 0;
 
         while (true) {
-            Map<String, Object> params = new LinkedHashMap<>(query.params());
-            params.put("start", offset);
-            params.put("range", pageSize);
-            params.put("count", true);
-
-            BosResponse response = executeWithRetries("Query", params);
-            JsonNode transaction = transaction(response.body());
-            int code = transaction.path("code").asInt(-1);
-            if (code != 0) {
-                throw BosErrorMapper.transactionError(code, transaction.path("message").asText(""));
-            }
-
-            JsonNode page = transaction.path("rows");
-            if (!page.isArray()) {
-                throw new BosProtocolException("Bos 响应缺少 rows 字段");
-            }
-            for (JsonNode row : page) {
-                rows.add(toRow(row, params));
-            }
+            PageData page = fetchPage(query.params(), offset, pageSize);
+            rows.addAll(page.rows());
             pages++;
 
-            if (totalRows < 0 && transaction.has("count")) {
-                totalRows = transaction.path("count").asInt(rows.size());
+            if (totalRows < 0 && page.totalRows() >= 0) {
+                totalRows = page.totalRows();
             }
-
-            if (page.isEmpty() || page.size() < pageSize) {
+            if (page.rows().isEmpty() || page.rows().size() < pageSize) {
                 break;
             }
-            offset += page.size();
+            offset += page.rows().size();
             if (totalRows >= 0 && rows.size() >= totalRows) {
                 break;
             }
@@ -113,6 +95,58 @@ public final class BosConnector {
         }
 
         return new BosPageResult(rows, totalRows < 0 ? rows.size() : totalRows, pages);
+    }
+
+    /**
+     * 单页读取：工具层按 offset / page_size 返回，不做全量拉取。要求 Bos 返回 count。
+     */
+    public BosPageResult queryPage(BosQuery query, int start, int range) {
+        Objects.requireNonNull(query, "query");
+        if (start < 0 || range <= 0) {
+            throw new IllegalArgumentException("start must be >= 0 and range must be positive");
+        }
+        PageData page = fetchPage(query.params(), start, range);
+        if (page.totalRows() < 0) {
+            throw new BosProtocolException("Bos 响应缺少 count 字段");
+        }
+        return new BosPageResult(page.rows(), page.totalRows(), 1);
+    }
+
+    /**
+     * 只取总数：count=true、range=1，避免为计数拉全量数据。
+     */
+    public int count(BosQuery query) {
+        Objects.requireNonNull(query, "query");
+        PageData page = fetchPage(query.params(), 0, 1);
+        if (page.totalRows() < 0) {
+            throw new BosProtocolException("Bos 响应缺少 count 字段");
+        }
+        return page.totalRows();
+    }
+
+    private PageData fetchPage(Map<String, Object> baseParams, int start, int range) {
+        Map<String, Object> params = new LinkedHashMap<>(baseParams);
+        params.put("start", start);
+        params.put("range", range);
+        params.put("count", true);
+
+        BosResponse response = executeWithRetries("Query", params);
+        JsonNode transaction = transaction(response.body());
+        int code = transaction.path("code").asInt(-1);
+        if (code != 0) {
+            throw BosErrorMapper.transactionError(code, transaction.path("message").asText(""));
+        }
+
+        JsonNode page = transaction.path("rows");
+        if (!page.isArray()) {
+            throw new BosProtocolException("Bos 响应缺少 rows 字段");
+        }
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (JsonNode row : page) {
+            rows.add(toRow(row, params));
+        }
+        int totalRows = transaction.has("count") ? transaction.path("count").asInt(rows.size()) : -1;
+        return new PageData(rows, totalRows);
     }
 
     public BosPing ping() {
@@ -289,6 +323,9 @@ public final class BosConnector {
     }
 
     private record BosResponse(JsonNode body, String version) {
+    }
+
+    private record PageData(List<Map<String, Object>> rows, int totalRows) {
     }
 
     public static class BosAuthException extends RuntimeException {

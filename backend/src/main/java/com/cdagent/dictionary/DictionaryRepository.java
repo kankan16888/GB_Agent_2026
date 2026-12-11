@@ -137,6 +137,29 @@ public class DictionaryRepository {
             .optional();
     }
 
+    public List<TableDictionary> findTables(UUID tenantId, UUID versionId, String keyword, int limit) {
+        String like = keyword == null || keyword.isBlank()
+            ? null
+            : "%" + keyword.trim().toLowerCase(java.util.Locale.ROOT) + "%";
+        return jdbc.sql("""
+                select id, tenant_id, version_id, bos_table_id, table_code, table_name,
+                       subsystem, category, meta_text, source_status, source_error
+                from table_dictionary
+                where tenant_id = :tenant and version_id = :version
+                  and (cast(:like as text) is null
+                       or lower(table_code) like :like
+                       or lower(table_name) like :like)
+                order by table_code
+                limit :limit
+                """)
+            .param("tenant", tenantId)
+            .param("version", versionId)
+            .param("like", like)
+            .param("limit", limit)
+            .query(this::mapTable)
+            .list();
+    }
+
     public List<FieldDictionary> findFields(UUID tenantId, UUID versionId, UUID tableId) {
         return jdbc.sql("""
                 select id, tenant_id, version_id, table_dictionary_id, section, field_code,

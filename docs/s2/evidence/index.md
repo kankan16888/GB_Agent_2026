@@ -13,10 +13,14 @@
 | S2-T2 字典租户隔离（RLS） | PASS | `mvn -q -f backend/pom.xml "-Dtest=DictionaryImportTest#dictionaryIsIsolatedByTenant" test` | `t2-rls.txt` | 租户 B 看不到租户 A 的版本、表、字段 |
 | S2-T2 真实字典导入与核心表核对 | PASS | `mvn -q -f backend/pom.xml "-Dtest=RealDictionaryImportTest" test` | `t2-real-dictionary.txt` | 真实 PostgreSQL 16；2105 表 / 61368 字段 / 5 个详情页失败；核心表字段断言通过 |
 | S2-T2 全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t2-backend-full.txt` | 78 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V6 |
+| S2-T3 只读工具注册表 | PASS | `mvn -B -f backend/pom.xml "-Dtest=ToolRegistryTest,McpManifestTest" test` | `t3-tools.txt` | 17 个测试通过；恰好 9 个只读工具、`input_schema`、`page_size` 上限 500、未知工具与非法参数拒绝 |
+| S2-T3 工具安全评审 | PASS | 清单静态评审 + 启动校验 + 接口测试 | `t3-tool-security-review.md` | 无写命令、无 `ExecuteSQL`、无凭据；过滤条件仅等值且字段/取值受限 |
+| S2-T3 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t3-backend-full.txt` | 97 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V6；新增 `queryPage`/`count` 契约用例 |
 
 ## 说明
 
 - “PASS（mock）”只表示 WireMock 契约与本地逻辑通过，不代表真实 Bos 已连通；真实环境结论以 `t1-bos-probe.txt` 为准。
 - 证据不含真实密钥、完整签名或连接串；测试配置中的口令均为测试专用占位。
 - 真实字典只存放在 Git 工作区之外的受控目录；`RealDictionaryImportTest` 通过本机环境变量 `CDAGENT_DICTIONARY_FILE` 指向该文件，未把字典内容提交进仓库。CI 无该文件时该测试跳过。
-- 5 张表（25856、18127、19762、20883、16162）详情页返回 HTTP 500“异常 null”，字段未取得，记 `BLOCKED`，需要时在 Bos 页面人工确认。
+- 5 张表（25856、18127、19762、20883、16162）详情页返回 HTTP 500“异常 null”。客户已确认这些表在 ERP 内停用，按停用表忽略；`failedTableCount=5` 保留为导入事实，不再作为 BLOCKED 或待办。
+- Testcontainers 通过本机环境变量 `DOCKER_HOST` 指向可用 Docker 引擎；未启动 Docker 时相关用例记 `BLOCKED`。

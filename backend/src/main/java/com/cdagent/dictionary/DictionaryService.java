@@ -16,6 +16,11 @@ import java.util.UUID;
 @Service
 public class DictionaryService {
 
+    /**
+     * 单次表清单返回上限，避免把整本字典一次性交给模型。
+     */
+    public static final int TABLE_LIMIT = 200;
+
     private final DictionaryRepository repository;
     private final TenantTransaction tenantTransaction;
     private final AuditWriter auditWriter;
@@ -110,6 +115,14 @@ public class DictionaryService {
             DictionaryVersion resolved = repository.findVersion(tenantId, version)
                 .orElseThrow(() -> new UnknownDictionaryVersionException(version));
             return loadFields(tenantId, resolved.id(), tableCode);
+        });
+    }
+
+    public List<TableDictionary> tables(UUID tenantId, String keyword) {
+        return tenantTransaction.execute(tenantId, () -> {
+            DictionaryVersion version = repository.findActive(tenantId)
+                .orElseThrow(() -> new UnknownDictionaryVersionException("active"));
+            return repository.findTables(tenantId, version.id(), keyword, TABLE_LIMIT);
         });
     }
 

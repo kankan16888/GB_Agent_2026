@@ -1,0 +1,190 @@
+{
+  "tools": [
+    {
+      "name": "erp.ping",
+      "description": "检查当前租户的 ERP 连接是否可用，返回时延与 Bos 版本号（若有返回）。只读，不返回任何凭据。",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "erp.meta.tables",
+      "description": "从当前生效的数据字典版本检索数据表，按表编码或表名称模糊匹配，最多返回 200 张表。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "表编码或表名称关键词，可省略表示按编码顺序取前 200 张表"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "erp.meta.fields",
+      "description": "返回指定表在当前字典版本中的字段清单，包含类型、是否敏感与是否成本字段；字段以字典登记为准。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "字典登记的表编码，例如 C_ORDER"
+          }
+        },
+        "required": [
+          "table"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "erp.query",
+      "description": "按表读取明细行。只允许字典登记的字段与表；filters 仅支持等值过滤，平台生成受限条件，不接受原生 SQL 片段。单页最多 500 行。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "filters": {
+            "type": "object",
+            "description": "字段到等值条件的映射；字段必须已在字典登记，值只能是字符串、数字或布尔值"
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 100
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200000,
+            "default": 0
+          }
+        },
+        "required": [
+          "table",
+          "columns"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "erp.getObject",
+      "description": "按主键读取单行。S2 以 Query 定位单行，Bos GetObject 的主从明细展开尚未启用；columns 省略时只取 ID。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$"
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "table",
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "erp.count",
+      "description": "按表统计符合等值条件的行数，计数由 Bos 返回，平台不推算；filters 仅支持等值过滤。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$"
+          },
+          "filters": {
+            "type": "object",
+            "description": "字段到等值条件的映射；字段必须已在字典登记"
+          }
+        },
+        "required": [
+          "table"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "erp.resolveStore",
+      "description": "把门店编码或名称关键词解析为当前用户授权范围内的门店编码集合；空集合表示无匹配，不是全部门店。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "keyword"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "erp.resolveCategory",
+      "description": "把品类编码或名称关键词解析为包含全部后代的品类编码集合，并执行范围裁决；空集合表示无匹配，不是全部品类。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "keyword"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "erp.resolveProduct",
+      "description": "商品关键词解析。S2 未接入商品主数据，固定返回空集合并标记 status=unavailable；不得解释为全部商品。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "keyword"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

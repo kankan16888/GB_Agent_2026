@@ -1,0 +1,199 @@
+﻿[INFO] Scanning for projects...
+[INFO] 
+[INFO] --------------------< com.cdagent:cdagent-backend >---------------------
+[INFO] Building cdagent-backend 0.1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ cdagent-backend ---
+[INFO] Copying 2 resources from src\main\resources to target\classes
+[INFO] Copying 8 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ cdagent-backend ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ cdagent-backend ---
+[INFO] skip non existing resourceDirectory C:\Users\Administrator\Desktop\AI Dev\TraeWorkSpace\CDAgent\backend\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ cdagent-backend ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ cdagent-backend ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.cdagent.admin.AdminUserApiTest
+00:04:03.714 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.cdagent.admin.AdminUserApiTest]: AdminUserApiTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+00:04:04.205 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.cdagent.CdAgentApplication for test class com.cdagent.admin.AdminUserApiTest
+00:04:04.660 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
+00:04:04.669 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+00:04:04.832 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 1.21.4
+00:04:05.881 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with Environment variables, system properties and defaults. Resolved dockerHost=tcp://192.168.1.202:2375
+00:04:05.884 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is 192.168.1.202
+00:04:05.927 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker: 
+  Server Version: 29.10.1
+  API Version: 1.57
+  Operating System: Rocky Linux 9.8 (Blue Onyx)
+  Total Memory: 7649 MB
+00:04:06.096 [main] INFO tc.testcontainers/ryuk:0.12.0 -- Creating container for image: testcontainers/ryuk:0.12.0
+00:04:06.128 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Failure when attempting to lookup auth config. Please ignore if you don't have images in an authenticated registry. Details: (dockerImageName: testcontainers/ryuk:0.12.0, configFile: C:\Users\Administrator\.docker\config.json, configEnv: DOCKER_AUTH_CONFIG). Falling back to docker-java default behaviour. Exception message: Status 404: No config supplied. Checked in order: C:\Users\Administrator\.docker\config.json (file not found), DOCKER_AUTH_CONFIG (not set)
+00:04:06.457 [main] INFO tc.testcontainers/ryuk:0.12.0 -- Container testcontainers/ryuk:0.12.0 is starting: cec62339fb982dfdd3ace0646551f6e7865f13d0b36ae77fb72c7de4f154bc4d
+00:04:07.012 [main] INFO tc.testcontainers/ryuk:0.12.0 -- Container testcontainers/ryuk:0.12.0 started in PT0.9152681S
+00:04:07.020 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+00:04:07.020 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
+00:04:07.020 [main] INFO org.testcontainers.DockerClientFactory -- ?? Docker server version should be at least 1.6.0
+00:04:07.021 [main] INFO tc.postgres:16 -- Creating container for image: postgres:16
+00:04:07.090 [main] INFO tc.postgres:16 -- Container postgres:16 is starting: f299aadd722353827e93ff2ea8ac7a4d5231c2cefa76d57808ffb9dc5966486f
+00:04:08.753 [main] INFO tc.postgres:16 -- Container postgres:16 started in PT1.7312853S
+00:04:08.754 [main] INFO tc.postgres:16 -- Container is started (JDBC URL: jdbc:postgresql://192.168.1.202:32801/test?loggerLevel=OFF)
+00:04:09.807 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://192.168.1.202:32801/cdagent (PostgreSQL 16.16)
+00:04:09.909 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table "public"."flyway_schema_history" does not exist yet
+00:04:09.917 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 6 migrations (execution time 00:00.061s)
+00:04:09.929 [main] INFO org.flywaydb.core.internal.database.base.Schema -- Creating schema "audit" ...
+00:04:09.941 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table "public"."flyway_schema_history" ...
+00:04:10.201 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "public": null
+00:04:10.306 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "1 - schema"
+00:04:10.443 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: schema "audit" already exists, skipping (SQL State: 42P06 - Error Code: 0)
+00:04:10.499 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "2 - seed"
+00:04:10.564 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "3 - rls"
+00:04:10.632 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: policy "tenant_isolation" for relation "app_user" does not exist, skipping
+00:04:10.632 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: policy "tenant_isolation" for relation "app_role" does not exist, skipping
+00:04:10.632 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: policy "tenant_isolation" for relation "role_permission" does not exist, skipping
+00:04:10.632 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: policy "tenant_isolation" for relation "user_role" does not exist, skipping
+00:04:10.632 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: policy "tenant_isolation" for relation "store" does not exist, skipping
+00:04:10.632 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: policy "tenant_isolation" for relation "category" does not exist, skipping
+00:04:10.632 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: policy "tenant_isolation" for relation "user_store_scope" does not exist, skipping
+00:04:10.634 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: policy "tenant_isolation" for relation "user_region_scope" does not exist, skipping
+00:04:10.634 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: policy "tenant_isolation" for relation "user_category_scope" does not exist, skipping
+00:04:10.634 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: policy "tenant_isolation" for relation "erp_connection" does not exist, skipping
+00:04:10.637 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: policy "tenant_isolation" for relation "audit.audit_events" does not exist, skipping
+00:04:10.667 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "4 - audit append only"
+00:04:10.671 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: trigger "audit_events_no_mutation" for relation "audit.audit_events" does not exist, skipping
+00:04:10.690 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "5 - erp connection"
+00:04:10.717 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "6 - dictionary"
+00:04:10.742 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: policy "tenant_isolation" for relation "dictionary_version" does not exist, skipping
+00:04:10.745 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: policy "tenant_isolation" for relation "table_dictionary" does not exist, skipping
+00:04:10.748 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: policy "tenant_isolation" for relation "field_dictionary" does not exist, skipping
+00:04:10.863 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 6 migrations to schema "public", now at version v6 (execution time 00:00.316s)
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.3.6)
+
+2026-12-12T00:04:12.415+08:00  INFO 19544 --- [cdagent-backend] [           main] com.cdagent.admin.AdminUserApiTest       : Starting AdminUserApiTest using Java 21.0.13.1 with PID 19544 (started by Administrator in C:\Users\Administrator\Desktop\AI Dev\TraeWorkSpace\CDAgent\backend)
+2026-12-12T00:04:12.421+08:00  INFO 19544 --- [cdagent-backend] [           main] com.cdagent.admin.AdminUserApiTest       : No active profile set, falling back to 1 default profile: "default"
+2026-12-12T00:04:17.559+08:00  WARN 19544 --- [cdagent-backend] [           main] .s.s.UserDetailsServiceAutoConfiguration : 
+
+Using generated security password: [REDACTED]
+
+This generated password is for development use only. Your security configuration must be updated before running your application in production.
+
+2026-12-12T00:04:17.668+08:00  INFO 19544 --- [cdagent-backend] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name inMemoryUserDetailsManager
+2026-12-12T00:04:23.622+08:00  INFO 19544 --- [cdagent-backend] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-12T00:04:23.623+08:00  INFO 19544 --- [cdagent-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-12T00:04:23.625+08:00  INFO 19544 --- [cdagent-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-12T00:04:23.707+08:00  INFO 19544 --- [cdagent-backend] [           main] com.cdagent.admin.AdminUserApiTest       : Started AdminUserApiTest in 12.353 seconds (process running for 22.915)
+mvn : OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath h
+as been appended
+所在位置 行:20 字符: 1
++ mvn -B -f backend/pom.xml verify 2>&1 | Tee-Object docs/s2/evidence/t ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenJDK 64-Bit ...s been appended:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+WARNING: A Java agent has been loaded dynamically (C:\Users\Administrator\.m2\repository\net\bytebuddy\byte-buddy-agent
+\1.14.19\byte-buddy-agent-1.14.19.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 29.84 s -- in com.cdagent.admin.AdminUserApiTest
+[INFO] Running com.cdagent.audit.AuditChainTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.cdagent.audit.AuditChainTest
+[INFO] Running com.cdagent.audit.AuditQueryTest
+2026-12-12T00:04:32.777+08:00  INFO 19544 --- [cdagent-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cdagent.audit.AuditQueryTest]: AuditQueryTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-12T00:04:32.839+08:00  INFO 19544 --- [cdagent-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cdagent.CdAgentApplication for test class com.cdagent.audit.AuditQueryTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.116 s -- in com.cdagent.audit.AuditQueryTest
+[INFO] Running com.cdagent.audit.AuditTamperTest
+2026-12-12T00:04:33.897+08:00  INFO 19544 --- [cdagent-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cdagent.audit.AuditTamperTest]: AuditTamperTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-12T00:04:33.905+08:00  INFO 19544 --- [cdagent-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cdagent.CdAgentApplication for test class com.cdagent.audit.AuditTamperTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.509 s -- in com.cdagent.audit.AuditTamperTest
+[INFO] Running com.cdagent.auth.ForbiddenAccessTest
+2026-12-12T00:04:34.408+08:00  INFO 19544 --- [cdagent-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cdagent.auth.ForbiddenAccessTest]: ForbiddenAccessTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-12T00:04:34.449+08:00  INFO 19544 --- [cdagent-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cdagent.CdAgentApplication for test class com.cdagent.auth.ForbiddenAccessTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.801 s -- in com.cdagent.auth.ForbiddenAccessTest
+[INFO] Running com.cdagent.auth.RolePermissionMatrixTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.117 s -- in com.cdagent.auth.RolePermissionMatrixTest
+[INFO] Running com.cdagent.config.AppPropertiesValidatorTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in com.cdagent.config.AppPropertiesValidatorTest
+[INFO] Running com.cdagent.db.RlsCatalogTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.258 s -- in com.cdagent.db.RlsCatalogTest
+[INFO] Running com.cdagent.db.SchemaSmokeTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.071 s -- in com.cdagent.db.SchemaSmokeTest
+[INFO] Running com.cdagent.db.TenantIsolationTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.070 s -- in com.cdagent.db.TenantIsolationTest
+[INFO] Running com.cdagent.dictionary.DictionaryImportTest
+2026-12-12T00:04:35.739+08:00  INFO 19544 --- [cdagent-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cdagent.dictionary.DictionaryImportTest]: DictionaryImportTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-12T00:04:35.773+08:00  INFO 19544 --- [cdagent-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cdagent.CdAgentApplication for test class com.cdagent.dictionary.DictionaryImportTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.658 s -- in com.cdagent.dictionary.DictionaryImportTest
+[INFO] Running com.cdagent.dictionary.DimensionResolverTest
+2026-12-12T00:04:37.398+08:00  INFO 19544 --- [cdagent-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cdagent.dictionary.DimensionResolverTest]: DimensionResolverTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-12T00:04:37.404+08:00  INFO 19544 --- [cdagent-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cdagent.CdAgentApplication for test class com.cdagent.dictionary.DimensionResolverTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.685 s -- in com.cdagent.dictionary.DimensionResolverTest
+[INFO] Running com.cdagent.dictionary.RealDictionaryImportTest
+2026-12-12T00:04:38.086+08:00  INFO 19544 --- [cdagent-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cdagent.dictionary.RealDictionaryImportTest]: RealDictionaryImportTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-12T00:04:38.089+08:00  INFO 19544 --- [cdagent-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cdagent.CdAgentApplication for test class com.cdagent.dictionary.RealDictionaryImportTest
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.261 s -- in com.cdagent.dictionary.RealDictionaryImportTest
+[INFO] Running com.cdagent.erp.bos.BosConnectorTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.066 s -- in com.cdagent.erp.bos.BosConnectorTest
+[INFO] Running com.cdagent.erp.bos.BosEnvelopeTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in com.cdagent.erp.bos.BosEnvelopeTest
+[INFO] Running com.cdagent.erp.bos.BosSignerTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.cdagent.erp.bos.BosSignerTest
+[INFO] Running com.cdagent.erp.SecretCipherTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in com.cdagent.erp.SecretCipherTest
+[INFO] Running com.cdagent.mcp.McpManifestTest
+2026-12-12T00:04:42.457+08:00  INFO 19544 --- [cdagent-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cdagent.mcp.McpManifestTest]: McpManifestTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-12T00:04:42.497+08:00  INFO 19544 --- [cdagent-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cdagent.CdAgentApplication for test class com.cdagent.mcp.McpManifestTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.788 s -- in com.cdagent.mcp.McpManifestTest
+[INFO] Running com.cdagent.mcp.ToolRegistryTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.088 s -- in com.cdagent.mcp.ToolRegistryTest
+[INFO] Running com.cdagent.scope.ScopeContextSignerTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.025 s -- in com.cdagent.scope.ScopeContextSignerTest
+[INFO] Running com.cdagent.scope.ScopeResolverTest
+2026-12-12T00:04:43.363+08:00  INFO 19544 --- [cdagent-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cdagent.scope.ScopeResolverTest]: ScopeResolverTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-12T00:04:43.405+08:00  INFO 19544 --- [cdagent-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cdagent.CdAgentApplication for test class com.cdagent.scope.ScopeResolverTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.367 s -- in com.cdagent.scope.ScopeResolverTest
+[INFO] Running com.cdagent.security.LoginFlowTest
+2026-12-12T00:04:43.733+08:00  INFO 19544 --- [cdagent-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cdagent.security.LoginFlowTest]: LoginFlowTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-12T00:04:43.770+08:00  INFO 19544 --- [cdagent-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cdagent.CdAgentApplication for test class com.cdagent.security.LoginFlowTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.261 s -- in com.cdagent.security.LoginFlowTest
+[INFO] Running com.cdagent.tenant.TenantContextForgeryTest
+2026-12-12T00:04:44.994+08:00  INFO 19544 --- [cdagent-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cdagent.tenant.TenantContextForgeryTest]: TenantContextForgeryTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-12T00:04:45.022+08:00  INFO 19544 --- [cdagent-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cdagent.CdAgentApplication for test class com.cdagent.tenant.TenantContextForgeryTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.530 s -- in com.cdagent.tenant.TenantContextForgeryTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[WARNING] Tests run: 97, Failures: 0, Errors: 0, Skipped: 1
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ cdagent-backend ---
+[INFO] Building jar: C:\Users\Administrator\Desktop\AI Dev\TraeWorkSpace\CDAgent\backend\target\cdagent-backend-0.1.0-SNAPSHOT.jar
+[INFO] 
+[INFO] --- spring-boot:3.3.6:repackage (repackage) @ cdagent-backend ---
+[INFO] Replacing main artifact C:\Users\Administrator\Desktop\AI Dev\TraeWorkSpace\CDAgent\backend\target\cdagent-backend-0.1.0-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to C:\Users\Administrator\Desktop\AI Dev\TraeWorkSpace\CDAgent\backend\target\cdagent-backend-0.1.0-SNAPSHOT.jar.original
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  55.885 s
+[INFO] Finished at: 2026-12-12T00:04:49+08:00
+[INFO] ------------------------------------------------------------------------
+
