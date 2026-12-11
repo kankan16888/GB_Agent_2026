@@ -20,6 +20,7 @@
 | S2-T4 工具网关 | PASS | `mvn -B -f backend/pom.xml "-Dtest=ToolGatewayTest,FieldMaskerTest" test` | `t4-gateway.txt` | 15 个测试通过；401/403/404/400/429、空范围短路、服务端范围注入、不可强制范围拒绝、敏感/成本字段脱敏 |
 | S2-T4 审计 | PASS | `mvn -B -f backend/pom.xml "-Dtest=ToolGatewayTest#outOfScopeStoreFilterIsForbiddenAndAudited+auditRecordsToolCallWithoutArgumentValues" test` | `t4-audit.txt` | `tool.call` 与 `security.scope_violation` 留痕；args_summary 不含过滤取值 |
 | S2-T4 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t4-backend-full.txt` | 112 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V6 |
+| S2-T4 CI | PASS | `gh run watch`（提交 `1c5b4fc`） | 本文件记录 | backend/frontend/dsh 三个作业 success |
 
 ## 说明
 
