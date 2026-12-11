@@ -49,9 +49,13 @@ S2 专用判定：
 - 无客户 ERP 报表时，L1/L2/L3 对账可先对固定夹具跑通并记 `PASS (fixture)`；客户口径签字记 `BLOCKED`。
 - 未执行的检查明确写“未运行”；不得用单元测试替代真实 ERP 或客户对账。
 
-## 0.0 执行状态（2026-12-09）
+## 0.0 执行状态（2026-12-12）
 
-S2-T1 已实现：新增连接器、凭据加密、SSRF 白名单与 V5 迁移；Mock 契约测试 21 个通过，后端全量 64 个测试通过（Testcontainers 真实 PostgreSQL 16 应用 V1–V5）。真实 Bos 探针因缺少 `BOS_BASE_URL/BOS_APPKEY/BOS_APPSECRET` 记 `BLOCKED`。其余任务未开始。
+S2-T1 已实现：新增连接器、凭据加密、SSRF 白名单与 V5 迁移；Mock 契约测试 21 个通过，后端全量 64 个测试通过（Testcontainers 真实 PostgreSQL 16 应用 V1–V5）。真实 Bos 探针因缺少 `BOS_BASE_URL/BOS_APPKEY/BOS_APPSECRET` 记 `BLOCKED`。
+
+S2-T2 已实现：字典版本化、表/字段导入、维度解析与审计；真实字典在独立 PostgreSQL 16 中验证性导入 2105 表 / 61368 字段；5 张详情页 500 的表已经客户确认在 ERP 停用，按停用表忽略。商品解析因无商品主数据记 `BLOCKED`。
+
+S2-T3 已实现：`tools.json` 单源清单、9 个只读工具、Schema 校验与分派、`GET /api/mcp/tools`；后端全量 97 个测试通过（1 个真实字典测试按环境跳过）。T4 未开始。
 
 ---
 
@@ -72,8 +76,8 @@ S2-T1 已实现：新增连接器、凭据加密、SSRF 白名单与 V5 迁移�
 | ID | 任务 | 依赖 | 主要产出 | 证据 | 状态 |
 |---|---|---|---|---|---|
 | S2-T1 | Bos 连接器（签名/信封/分页/超时/重试/错误归一/限流/凭据加密/SSRF 白名单） | S1 | `erp/`、`V5__erp_connection.sql` | `t1-*.txt` | PASS（Mock 契约）；真实探针 BLOCKED |
-| S2-T2 | 表/字段字典导入、版本化、维度解析 | T1 | `dictionary/`、`V6__dictionary.sql` | `t2-*.txt` | PASS（真实字典 2105 表 / 61368 字段；5 表详情 500 记 BLOCKED；商品解析 BLOCKED） |
-| S2-T3 | MCP 只读工具注册表与工具集 | T1 | `mcp/`、`resources/mcp/tools.json` | `t3-*.txt` | 未开始 |
+| S2-T2 | 表/字段字典导入、版本化、维度解析 | T1 | `dictionary/`、`V6__dictionary.sql` | `t2-*.txt` | PASS（真实字典 2105 表 / 61368 字段；5 张停用表按客户确认忽略；商品解析 BLOCKED） |
+| S2-T3 | MCP 只读工具注册表与工具集 | T1 | `mcp/`、`resources/mcp/tools.json` | `t3-*.txt` | PASS（9 个只读工具；真实 Bos 执行 BLOCKED） |
 | S2-T4 | 工具网关（身份/角色/白名单/参数/范围注入/限额/脱敏/审计） | T1、T3、S1-T5 | `toolgateway/` | `t4-*.txt` | 未开始 |
 | S2-T5 | 指标字典 + 版本 + 8 个核心指标 | S1 | `metric/`、`V7__metrics.sql` | `t5-*.txt` | 未开始 |
 | S2-T6 | 本地汇总引擎（规范化/范围过滤/口径过滤/分组/校验） | T4、T5 | `aggregate/` | `t6-*.txt` | 未开始 |
@@ -258,6 +262,9 @@ git commit -m "s2: add table field dictionary and dimension resolver"
 - Create: `backend/src/main/java/com/cdagent/mcp/ErpTools.java`
 - Create: `backend/src/main/java/com/cdagent/mcp/McpManifestController.java`
 - Create: `backend/src/main/resources/mcp/tools.json`
+- Create: `backend/src/main/java/com/cdagent/toolgateway/ToolContext.java`（先固化字段，T4 负责只从会话构造）
+- Modify: `backend/src/main/java/com/cdagent/erp/bos/BosConnector.java`（新增 `queryPage` / `count`，供单页读取与计数）
+- Modify: `backend/src/main/java/com/cdagent/dictionary/DictionaryService.java`、`DictionaryRepository.java`（表清单查询）
 - Test: `backend/src/test/java/com/cdagent/mcp/ToolRegistryTest.java`
 - Test: `backend/src/test/java/com/cdagent/mcp/McpManifestTest.java`
 
@@ -267,21 +274,21 @@ git commit -m "s2: add table field dictionary and dimension resolver"
 - `ToolRegistry.invoke(name, args, ToolContext)` 只做参数 Schema 校验与分派，权限/范围/限额由 T4 网关执行。
 - 明确不注册：`ObjectCreate`、`ObjectModify`、`ObjectDelete`、`ObjectSubmit`、`ExecuteAudit`、`ExecuteSQL`、`ExecuteWebAction`、`SendSMS`、`Import`、`ExecuteBatch`。
 
-- [ ] **Step 1: 写失败的工具清单测试**
+- [x] **Step 1: 写失败的工具清单测试**
 
 断言：清单恰好 9 个；`erp.query` 的 `required` 为 `table, columns`；`page_size.maximum=500`；不存在任何写命令或 `ExecuteSQL`；未注册工具调用抛 `UnknownToolException`。
 
-- [ ] **Step 2: 运行并确认失败**
+- [x] **Step 2: 运行并确认失败**
 
 ```powershell
 mvn -q -f backend/pom.xml -Dtest=ToolRegistryTest,McpManifestTest test
 ```
 
-- [ ] **Step 3: 实现注册表与清单接口**
+- [x] **Step 3: 实现注册表与清单接口**
 
 `tools.json` 作为唯一清单源，`ToolRegistry` 启动时加载并校验：工具名唯一、必须声明 `input_schema`、禁止出现写命令关键字。`McpManifestController` 只读返回；S3 的 DSH 传输适配直接消费该清单（D-S2-4）。
 
-- [ ] **Step 4: 运行并确认通过**
+- [x] **Step 4: 运行并确认通过**
 
 ```powershell
 mvn -q -f backend/pom.xml -Dtest=ToolRegistryTest,McpManifestTest test
@@ -289,7 +296,7 @@ mvn -q -f backend/pom.xml -Dtest=ToolRegistryTest,McpManifestTest test
 
 证据：`docs/s2/evidence/t3-tools.txt`；安全评审结论写入 `t3-tool-security-review.md`（无写命令、无 `ExecuteSQL`）。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```powershell
 git add backend docs/s2/evidence
