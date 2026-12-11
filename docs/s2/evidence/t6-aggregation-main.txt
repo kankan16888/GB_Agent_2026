@@ -1,0 +1,10 @@
+﻿CDAgent S2-T6 local aggregation (fixture)
+table=V_RETAIL metric_version=2026.12-provisional source=backend\src\test\resources\aggregate\retail-sample.json
+source_rows=14 included_rows=6 invalid_rows=3 date_filtered=1 scope_filtered=2 caliber_filtered=2
+group store=A01 category=C01 rows=3 retail_quantity=2 retail_amount=120.00 tag_amount=350.00
+group store=A01 category=C02 rows=1 retail_quantity=3 retail_amount=45.00 tag_amount=60.00
+group store=A02 category=C01 rows=1 retail_quantity=1 retail_amount=90.00 tag_amount=100.00
+group store=A02 category=C02 rows=1 retail_quantity=2 retail_amount=55.00 tag_amount=60.00
+total group store=ALL category=ALL rows=6 retail_quantity=8 retail_amount=310.00 tag_amount=570.00
+duration_ms=19 truncated=false partial=false warnings=2
+note=fixture-only; real Bos aggregation BLOCKED until credentials and range filters are confirmed

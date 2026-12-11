@@ -61,6 +61,8 @@ S2-T4 已实现：`POST /api/tools/{tool}` 唯一入口、角色白名单、参�
 
 S2-T5 已实现：`metric_definition` 版本化指标字典、8 个暂定口径、按编码/名称/别名解析、多版本显式选择、历史快照只追加；后端全量 119 个测试通过。口径 `owner=待定`、`reconciliation=未对账`，待客户签字。
 
+S2-T6 已实现：`aggregate/` 固定流水线（规范化 → 日期/范围二次过滤 → 口径过滤 → 门店×品类分组 → 5 个零售侧指标计算 → 合计校验）；空范围不请求来源，异常行不推算补全；20 万行夹具汇总 2.8s（`-Xmx512m` 复跑 1.7s / 堆增量约 206MB）；后端全量 125 个测试通过。真实 Bos 明细汇总因范围过滤与品类关联未联调记 `BLOCKED`；库存类口径待库存快照表确认，未纳入本任务。
+
 ---
 
 ## 0. 开工前待确认的决定
@@ -84,7 +86,7 @@ S2-T5 已实现：`metric_definition` 版本化指标字典、8 个暂定口径�
 | S2-T3 | MCP 只读工具注册表与工具集 | T1 | `mcp/`、`resources/mcp/tools.json` | `t3-*.txt` | PASS（9 个只读工具；真实 Bos 执行 BLOCKED） |
 | S2-T4 | 工具网关（身份/角色/白名单/参数/范围注入/限额/脱敏/审计） | T1、T3、S1-T5 | `toolgateway/` | `t4-*.txt` | PASS（限额接口已接，实现留 T8；真实 Bos 未联调） |
 | S2-T5 | 指标字典 + 版本 + 8 个核心指标 | S1 | `metric/`、`V7__metrics.sql` | `t5-*.txt` | PASS（8 个暂定口径；owner 待定、未对账） |
-| S2-T6 | 本地汇总引擎（规范化/范围过滤/口径过滤/分组/校验） | T4、T5 | `aggregate/` | `t6-*.txt` | 未开始 |
+| S2-T6 | 本地汇总引擎（规范化/范围过滤/口径过滤/分组/校验） | T4、T5 | `aggregate/` | `t6-*.txt` | PASS（夹具与 20 万行基准；真实 Bos 汇总 BLOCKED） |
 | S2-T7 | 三级对账 + 对账报告 | T6 | `reconcile/` | `t7-*.txt`、对账报告 | 未开始 |
 | S2-T8 | 护栏（行数/字节/超时/并发/部分成功标记） | T4、T6 | `guard/`、配置项 | `t8-*.txt` | 未开始 |
 | S2-T9 | 出口验收与签字 | T1–T8 | `S2-验收报告.md`、签字页 | `acceptance.md` | 未开始 |
@@ -442,7 +444,7 @@ git commit -m "s2: add provisional metric dictionary"
 - `ErpRowSource` 抽象数据来源：生产用 `BosRowSource`（经 T4 网关）；测试用固定夹具；禁止绕过工具网关直连 Bos。
 - `AggregationMain`：固定脚本入口，按夹具数据输出 3 个核心指标的 L1 汇总与耗时。
 
-- [ ] **Step 1: 写失败的口径与合计测试**
+- [x] **Step 1: 写失败的口径与合计测试**
 
 断言：
 - 合计 = 明细逐行之和（金额、数量精确到约定小数位）。
@@ -451,23 +453,23 @@ git commit -m "s2: add provisional metric dictionary"
 - 分组维度（门店 × 品类）每组数值与手工样例零差异。
 - 范围外的明细即使出现在源数据中也被二次过滤。
 
-- [ ] **Step 2: 运行并确认失败**
+- [x] **Step 2: 运行并确认失败**
 
 ```powershell
 mvn -q -f backend/pom.xml -Dtest=AggregationEngineTest test
 ```
 
-- [ ] **Step 3: 实现汇总与基准测试**
+- [x] **Step 3: 实现汇总与基准测试**
 
 内存流式聚合；20 万行基准测试用固定夹具生成，断言 ≤30s 并记录实际耗时、峰值内存（可用 `-Xmx512m` 复跑）。超 20 万行走 T8 的截断/异步标记，不在本任务实现异步执行。
 
-- [ ] **Step 4: 运行并确认通过**
+- [x] **Step 4: 运行并确认通过**
 
 ```powershell
 mvn -q -f backend/pom.xml -Dtest=AggregationEngineTest,AggregationBenchmarkTest test 2>&1 | Tee-Object docs/s2/evidence/t6-aggregate.txt
 ```
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```powershell
 git add backend docs/s2/evidence

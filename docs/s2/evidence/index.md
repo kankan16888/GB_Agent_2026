@@ -24,6 +24,10 @@
 | S2-T5 指标字典 | PASS | `mvn -B -f backend/pom.xml "-Dtest=MetricRegistryTest,RlsCatalogTest" test` | `t5-metrics.txt` | 9 个测试通过；8 个暂定口径、别名、未定义、多版本显式选择、历史快照不变、RLS、只追加 |
 | S2-T5 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t5-backend-full.txt` | 119 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V7 |
 | S2-T5 CI | PASS | `gh run watch`（提交 `996b3e6`） | 本文件记录 | backend/frontend/dsh 三个作业 success |
+| S2-T6 本地汇总引擎 | PASS（夹具） | `mvn -B -f backend/pom.xml "-Dtest=AggregationEngineTest,AggregationBenchmarkTest" test` | `t6-aggregate.txt` | 6 个测试通过；口径过滤、退货扣减、无效行排除、空范围无数据、范围外二次过滤、分组零差异；20 万行 2.8s |
+| S2-T6 夹具入口 | PASS（夹具） | `mvn -q -f backend/pom.xml "-Dexec.mainClass=com.cdagent.aggregate.AggregationMain" exec:java` | `t6-aggregation-main.txt` | 14 行来源、6 行纳入、3 行异常、2 行超范围、1 行超日期、2 行口径外；总分组合计一致 |
+| S2-T6 20 万行低内存复跑 | PASS | `mvn -B -f backend/pom.xml "-Dtest=AggregationBenchmarkTest" "-DargLine=-Xmx512m" test` | `t6-benchmark-512m.txt` | 1.7s，堆增量约 206MB；预算 30s |
+| S2-T6 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t6-backend-full.txt` | 125 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V7 |
 
 ## 说明
 

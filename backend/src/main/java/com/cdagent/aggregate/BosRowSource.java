@@ -1,0 +1,79 @@
+package com.cdagent.aggregate;
+
+import com.cdagent.toolgateway.ToolGateway;
+
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 生产数据来源：经 S2-T4 工具网关的 erp.query 分页拉取明细，禁止直接调用 Bos 连接器。
+ * 网关已注入门店 × 品类范围并做字段校验；日期范围在本地过滤（Bos 过滤仅支持等值，
+ * 范围条件待真实联调确认）。
+ */
+public final class BosRowSource implements ErpRowSource {
+
+    private static final int MAX_ROWS = 200_000;
+    private static final int MAX_PAGE_SIZE = 500;
+    private static final List<String> COLUMNS = List.of(
+        "C_STORE_ID", "C_CATEGORY_ID", "BILLDATE", "TYPE", "QTY",
+        "TOT_AMT_LIST", "TOT_AMT_ACTUAL", "ISACTIVE", "M_RETAIL_ID");
+
+    private final ToolGateway gateway;
+
+    public BosRowSource(ToolGateway gateway) {
+        this.gateway = gateway;
+    }
+
+    @Override
+    public RowBatch load(AggregationRequest request) {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        boolean truncated = false;
+        boolean partial = false;
+        int offset = 0;
+        int pageSize = Math.min(request.pageSize(), MAX_PAGE_SIZE);
+
+        while (true) {
+            Map<String, Object> args = new LinkedHashMap<>();
+            args.put("table", request.table());
+            args.put("columns", COLUMNS);
+            args.put("page_size", pageSize);
+            args.put("offset", offset);
+
+            ToolGateway.ToolResult result = gateway.invoke(request.context(), "erp.query", args);
+            if (!"ok".equals(result.status())) {
+                partial = partial || !"empty_scope".equals(result.status());
+                break;
+            }
+
+            Map<?, ?> data = result.data() instanceof Map<?, ?> body ? body : Map.of();
+            List<?> pageRows = data.get("rows") instanceof List<?> list ? list : List.of();
+            for (Object item : pageRows) {
+                if (item instanceof Map<?, ?> row) {
+                    Map<String, Object> copy = new LinkedHashMap<>();
+                    row.forEach((key, value) -> copy.put(String.valueOf(key), value));
+                    rows.add(copy);
+                }
+            }
+            partial = partial || Boolean.TRUE.equals(data.get("partial"));
+
+            boolean hasMore = Boolean.TRUE.equals(data.get("has_more"));
+            offset += pageRows.size();
+            if (!hasMore) {
+                break;
+            }
+            if (pageRows.isEmpty()) {
+                truncated = true;
+                break;
+            }
+            if (offset >= MAX_ROWS) {
+                truncated = true;
+                break;
+            }
+        }
+
+        return new RowBatch(rows, truncated, partial, OffsetDateTime.now());
+    }
+}
