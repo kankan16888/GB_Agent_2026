@@ -1,0 +1,7 @@
+{
+  "source": "fixture-manual-v1",
+  "metrics": {
+    "retail_quantity": 8,
+    "retail_amount": 310.00
+  }
+}

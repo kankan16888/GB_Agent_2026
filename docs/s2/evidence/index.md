@@ -29,6 +29,9 @@
 | S2-T6 20 万行低内存复跑 | PASS | `mvn -B -f backend/pom.xml "-Dtest=AggregationBenchmarkTest" "-DargLine=-Xmx512m" test` | `t6-benchmark-512m.txt` | 1.7s，堆增量约 206MB；预算 30s |
 | S2-T6 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t6-backend-full.txt` | 125 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V7 |
 | S2-T6 CI | PASS | `gh run watch 48835064496`（提交 `bf31176`） | 本文件记录 | backend/frontend/dsh 三个作业 success |
+| S2-T7 三级对账 | PASS（夹具） | `mvn -q -f backend/pom.xml "-Dtest=ReconcilerTest" test` | `t7-reconcile-test.txt` | 2 个测试通过；夹具 L1 2 项 / L2 10 项 / L3 10 项全通过；注入 1 行金额差异后 L1 失败并定位到 L2 组 `A02/C02/2026-12-04`、L3 单据 `R005` |
+| S2-T7 对账报告 | PASS（夹具） | `mvn -q -f backend/pom.xml "-Dexec.mainClass=com.cdagent.reconcile.ReconcileMain" exec:java` | `t7-reconcile.txt`、`t7-reconcile-report.md` | JSON + Markdown；报告末尾明确 `BLOCKED: customer baseline missing`，未记为已对账 |
+| S2-T7 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t7-backend-full.txt` | 127 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V7 |
 
 ## 说明
 

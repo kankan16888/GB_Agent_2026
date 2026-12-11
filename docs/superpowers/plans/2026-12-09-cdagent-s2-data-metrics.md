@@ -63,6 +63,8 @@ S2-T5 已实现：`metric_definition` 版本化指标字典、8 个暂定口径�
 
 S2-T6 已实现：`aggregate/` 固定流水线（规范化 → 日期/范围二次过滤 → 口径过滤 → 门店×品类分组 → 5 个零售侧指标计算 → 合计校验）；空范围不请求来源，异常行不推算补全；20 万行夹具汇总 2.8s（`-Xmx512m` 复跑 1.7s / 堆增量约 206MB）；后端全量 125 个测试通过。真实 Bos 明细汇总因范围过滤与品类关联未联调记 `BLOCKED`；库存类口径待库存快照表确认，未纳入本任务。
 
+S2-T7 已实现：`reconcile/` 三级对账（L1 总量、L2 门店×品类×日期、L3 单据抽样），平台值统一经 `AggregationEngine` 重算；夹具全通过（L1 2 项 / L2 10 项 / L3 10 项），注入 1 行金额差异后 L1 失败并在 L2、L3 定位到 `A02/C02/2026-12-04` 与单据 `R005`；报告输出 JSON + Markdown，差异含基准值、平台值、差额与待填说明。后端全量 127 个测试通过。真实客户 ERP 报表未提供，报告与证据明确标注 `BLOCKED: customer baseline missing`。
+
 ---
 
 ## 0. 开工前待确认的决定
@@ -87,7 +89,7 @@ S2-T6 已实现：`aggregate/` 固定流水线（规范化 → 日期/范围二�
 | S2-T4 | 工具网关（身份/角色/白名单/参数/范围注入/限额/脱敏/审计） | T1、T3、S1-T5 | `toolgateway/` | `t4-*.txt` | PASS（限额接口已接，实现留 T8；真实 Bos 未联调） |
 | S2-T5 | 指标字典 + 版本 + 8 个核心指标 | S1 | `metric/`、`V7__metrics.sql` | `t5-*.txt` | PASS（8 个暂定口径；owner 待定、未对账） |
 | S2-T6 | 本地汇总引擎（规范化/范围过滤/口径过滤/分组/校验） | T4、T5 | `aggregate/` | `t6-*.txt` | PASS（夹具与 20 万行基准；真实 Bos 汇总 BLOCKED） |
-| S2-T7 | 三级对账 + 对账报告 | T6 | `reconcile/` | `t7-*.txt`、对账报告 | 未开始 |
+| S2-T7 | 三级对账 + 对账报告 | T6 | `reconcile/` | `t7-*.txt`、对账报告 | PASS（夹具 L1/L2/L3；真实客户基准 BLOCKED） |
 | S2-T8 | 护栏（行数/字节/超时/并发/部分成功标记） | T4、T6 | `guard/`、配置项 | `t8-*.txt` | 未开始 |
 | S2-T9 | 出口验收与签字 | T1–T8 | `S2-验收报告.md`、签字页 | `acceptance.md` | 未开始 |
 
@@ -495,21 +497,21 @@ git commit -m "s2: add local aggregation engine with benchmark"
 - `ReconcileMain`：读取夹具基准，跑平台汇总，生成 `docs/s2/evidence/t7-reconcile-report.md`。
 - 真实客户 ERP 报表未提供时，报告明确标注 `BLOCKED: customer baseline missing`，不得记为通过。
 
-- [ ] **Step 1: 写失败的对账测试**
+- [x] **Step 1: 写失败的对账测试**
 
 断言：完全一致时三级均 PASS；人工向夹具注入 1 行差异后，L1 失败、L2 定位到对应门店/品类组、L3 定位到具体行；差异报告包含基准值、平台值、差额。
 
-- [ ] **Step 2: 运行并确认失败**
+- [x] **Step 2: 运行并确认失败**
 
 ```powershell
 mvn -q -f backend/pom.xml -Dtest=ReconcilerTest test
 ```
 
-- [ ] **Step 3: 实现对账与报告生成**
+- [x] **Step 3: 实现对账与报告生成**
 
 金额比较按指标精度（默认 2 位）与舍入规则；数量按整数；差异必须可解释字段（口径、过滤、时点、权限、数据延迟）留空待填。报告不写入真实客户敏感数据，只保留脱敏样例。
 
-- [ ] **Step 4: 运行并确认通过**
+- [x] **Step 4: 运行并确认通过**
 
 ```powershell
 mvn -q -f backend/pom.xml -Dtest=ReconcilerTest test
@@ -519,7 +521,7 @@ mvn -q -f backend/pom.xml "-Dexec.mainClass=com.cdagent.reconcile.ReconcileMain"
 
 证据：`t7-reconcile.txt`、`t7-reconcile-report.md`；真实环境对账单独记 `BLOCKED`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```powershell
 git add backend docs/s2/evidence
