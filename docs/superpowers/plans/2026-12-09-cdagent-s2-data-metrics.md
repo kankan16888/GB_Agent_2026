@@ -59,6 +59,8 @@ S2-T3 已实现：`tools.json` 单源清单、9 个只读工具、Schema 校验�
 
 S2-T4 已实现：`POST /api/tools/{tool}` 唯一入口、角色白名单、参数与字典字段校验、服务端范围注入、空范围短路、字段脱敏与 `tool.call` 审计；后端全量 112 个测试通过。真实 Bos 执行与限额实现仍待联调/T8。
 
+S2-T5 已实现：`metric_definition` 版本化指标字典、8 个暂定口径、按编码/名称/别名解析、多版本显式选择、历史快照只追加；后端全量 119 个测试通过。口径 `owner=待定`、`reconciliation=未对账`，待客户签字。
+
 ---
 
 ## 0. 开工前待确认的决定
@@ -81,7 +83,7 @@ S2-T4 已实现：`POST /api/tools/{tool}` 唯一入口、角色白名单、参�
 | S2-T2 | 表/字段字典导入、版本化、维度解析 | T1 | `dictionary/`、`V6__dictionary.sql` | `t2-*.txt` | PASS（真实字典 2105 表 / 61368 字段；5 张停用表按客户确认忽略；商品解析 BLOCKED） |
 | S2-T3 | MCP 只读工具注册表与工具集 | T1 | `mcp/`、`resources/mcp/tools.json` | `t3-*.txt` | PASS（9 个只读工具；真实 Bos 执行 BLOCKED） |
 | S2-T4 | 工具网关（身份/角色/白名单/参数/范围注入/限额/脱敏/审计） | T1、T3、S1-T5 | `toolgateway/` | `t4-*.txt` | PASS（限额接口已接，实现留 T8；真实 Bos 未联调） |
-| S2-T5 | 指标字典 + 版本 + 8 个核心指标 | S1 | `metric/`、`V7__metrics.sql` | `t5-*.txt` | 未开始 |
+| S2-T5 | 指标字典 + 版本 + 8 个核心指标 | S1 | `metric/`、`V7__metrics.sql` | `t5-*.txt` | PASS（8 个暂定口径；owner 待定、未对账） |
 | S2-T6 | 本地汇总引擎（规范化/范围过滤/口径过滤/分组/校验） | T4、T5 | `aggregate/` | `t6-*.txt` | 未开始 |
 | S2-T7 | 三级对账 + 对账报告 | T6 | `reconcile/` | `t7-*.txt`、对账报告 | 未开始 |
 | S2-T8 | 护栏（行数/字节/超时/并发/部分成功标记） | T4、T6 | `guard/`、配置项 | `t8-*.txt` | 未开始 |
@@ -377,28 +379,32 @@ git commit -m "s2: add tool gateway policy enforcement and audit"
 - Create: `backend/src/main/java/com/cdagent/metric/MetricDefinition.java`
 - Create: `backend/src/main/java/com/cdagent/metric/MetricRegistry.java`
 - Create: `backend/src/main/java/com/cdagent/metric/MetricRepository.java`
+- Create: `backend/src/main/java/com/cdagent/metric/MetricUndefinedException.java`
+- Create: `backend/src/main/java/com/cdagent/metric/MetricAmbiguousException.java`
+- Create: `docs/s2/metrics-provisional.md`
 - Test: `backend/src/test/java/com/cdagent/metric/MetricRegistryTest.java`
+- Modify: `backend/src/test/java/com/cdagent/db/RlsCatalogTest.java`（新增 `metric_definition`）
 
 **Interfaces:**
 - `MetricRegistry.resolve(tenantId, nameOrAlias, version?)`：返回唯一口径；同名多版本/多口径时抛 `MetricAmbiguousException`，要求调用方显式选择，禁止默认取一个。
 - 未登记指标抛 `MetricUndefinedException`，错误信息固定“口径未定义”，不得猜测。
 - 8 个指标：零售数量、零售金额、吊牌金额、折扣率、客单价、期末库存数量、库存金额、售罄率；版本 `2026.12-provisional`，owner 暂为“待定”，`reconciliation=未对账`。
 
-- [ ] **Step 1: 写失败的指标注册与歧义测试**
+- [x] **Step 1: 写失败的指标注册与歧义测试**
 
 断言：8 个指标可解析；未登记指标被拒；同一指标存在 v1/v2 时 `resolve` 抛歧义异常；已生成结果引用旧版本时口径不随新版本变化。
 
-- [ ] **Step 2: 运行并确认失败**
+- [x] **Step 2: 运行并确认失败**
 
 ```powershell
 mvn -q -f backend/pom.xml -Dtest=MetricRegistryTest test
 ```
 
-- [ ] **Step 3: 写 `V7` 迁移与种子**
+- [x] **Step 3: 写 `V7` 迁移与种子**
 
-`metric_definition` 字段：`code/name/aliases/definition/formula/source/grain/filters/exclusions/unit/precision/currency/owner/version/effective_from/reconciliation/notes`；唯一键 `(tenant_id, code, version)`；启用 ENABLE + FORCE RLS；应用账号只 `select/insert`，禁止改历史版本。种子写入租户 A 的 8 个指标（租户 B 不写，避免伪造客户口径）。
+`metric_definition` 字段：`code/name/aliases/definition/formula/source/grain/filters/exclusions/unit/precision/currency/owner/version/effective_from/reconciliation/notes`；唯一键 `(tenant_id, code, version)`；启用 ENABLE + FORCE RLS；应用账号只 `select/insert`，禁止改历史版本。种子写入租户 A 的 8 个指标（租户 B 不写，避免伪造客户口径）。迁移账号是表 owner，FORCE RLS 同样生效，种子前需 `set_config('app.tenant_id', ...)`。
 
-- [ ] **Step 4: 实现注册表并运行**
+- [x] **Step 4: 实现注册表并运行**
 
 ```powershell
 mvn -q -f backend/pom.xml -Dtest=MetricRegistryTest test
@@ -406,7 +412,7 @@ mvn -q -f backend/pom.xml -Dtest=MetricRegistryTest test
 
 证据：`docs/s2/evidence/t5-metrics.txt`；口径表另存 `docs/s2/metrics-provisional.md`，标注“待客户 owner 签字”。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```powershell
 git add backend docs/s2/evidence docs/s2/metrics-provisional.md
