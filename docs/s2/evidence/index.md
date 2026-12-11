@@ -21,6 +21,8 @@
 | S2-T4 审计 | PASS | `mvn -B -f backend/pom.xml "-Dtest=ToolGatewayTest#outOfScopeStoreFilterIsForbiddenAndAudited+auditRecordsToolCallWithoutArgumentValues" test` | `t4-audit.txt` | `tool.call` 与 `security.scope_violation` 留痕；args_summary 不含过滤取值 |
 | S2-T4 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t4-backend-full.txt` | 112 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V6 |
 | S2-T4 CI | PASS | `gh run watch`（提交 `1c5b4fc`） | 本文件记录 | backend/frontend/dsh 三个作业 success |
+| S2-T5 指标字典 | PASS | `mvn -B -f backend/pom.xml "-Dtest=MetricRegistryTest,RlsCatalogTest" test` | `t5-metrics.txt` | 9 个测试通过；8 个暂定口径、别名、未定义、多版本显式选择、历史快照不变、RLS、只追加 |
+| S2-T5 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t5-backend-full.txt` | 119 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V7 |
 
 ## 说明
 
@@ -29,3 +31,4 @@
 - 真实字典只存放在 Git 工作区之外的受控目录；`RealDictionaryImportTest` 通过本机环境变量 `CDAGENT_DICTIONARY_FILE` 指向该文件，未把字典内容提交进仓库。CI 无该文件时该测试跳过。
 - 5 张表（25856、18127、19762、20883、16162）详情页返回 HTTP 500“异常 null”。客户已确认这些表在 ERP 内停用，按停用表忽略；`failedTableCount=5` 保留为导入事实，不再作为 BLOCKED 或待办。
 - Testcontainers 通过本机环境变量 `DOCKER_HOST` 指向可用 Docker 引擎；未启动 Docker 时相关用例记 `BLOCKED`。
+- 指标口径为 `2026.12-provisional` 暂定版本，`owner=待定`、`reconciliation=未对账`；客户签字前不构成已确认口径。

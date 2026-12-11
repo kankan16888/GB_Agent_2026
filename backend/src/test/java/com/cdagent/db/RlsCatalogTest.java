@@ -25,6 +25,7 @@ class RlsCatalogTest {
         "public.dictionary_version",
         "public.table_dictionary",
         "public.field_dictionary",
+        "public.metric_definition",
         "audit.audit_events"
     );
 
