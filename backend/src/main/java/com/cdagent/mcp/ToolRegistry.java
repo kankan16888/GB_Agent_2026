@@ -63,13 +63,30 @@ public class ToolRegistry {
     }
 
     public Object invoke(String name, Map<String, Object> args, ToolContext context) {
+        Map<String, Object> safeArgs = args == null ? Map.of() : args;
+        validate(name, safeArgs);
+        return execute(name, safeArgs, context);
+    }
+
+    /**
+     * 供工具网关在第 4 步调用；非法参数必须在取数前失败。
+     */
+    public void validate(String name, Map<String, Object> args) {
         ToolDefinition definition = definitions.get(name);
         if (definition == null) {
             throw new UnknownToolException(name);
         }
-        Map<String, Object> safeArgs = args == null ? Map.of() : args;
-        validateArguments(definition, safeArgs);
-        return handlers.get(name).invoke(safeArgs, context);
+        validateArguments(definition, args == null ? Map.of() : args);
+    }
+
+    /**
+     * 执行已通过 Schema 校验的参数；调用方必须是工具网关（控制器不直接调用）。
+     */
+    public Object execute(String name, Map<String, Object> args, ToolContext context) {
+        if (!definitions.containsKey(name)) {
+            throw new UnknownToolException(name);
+        }
+        return handlers.get(name).invoke(args == null ? Map.of() : args, context);
     }
 
     static List<ToolDefinition> loadManifest(ObjectMapper objectMapper) {

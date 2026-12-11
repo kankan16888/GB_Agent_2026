@@ -143,7 +143,9 @@ public class ErpTools {
         List<String> columns = args.get("columns") == null ? List.of(ID_FIELD) : requireColumns(args, "columns");
         validateFields(context.tenantId(), table, columns);
 
-        String condition = ID_FIELD + " = " + literal("id", id);
+        String scopeCondition = buildCondition(context.tenantId(), table, args.get("filters"));
+        String idCondition = ID_FIELD + " = " + literal("id", id);
+        String condition = scopeCondition == null ? idCondition : scopeCondition + " and " + idCondition;
         BosConnector.BosPageResult page = connector()
             .queryPage(new BosConnector.BosQuery(params(table, columns, condition)), 0, 1);
 
@@ -244,7 +246,19 @@ public class ErpTools {
             if (actual == null) {
                 throw new UnknownFieldException(table, field);
             }
-            clauses.add(actual + " = " + literal(field, entry.getValue()));
+            Object value = entry.getValue();
+            if (value instanceof List<?> values) {
+                if (values.isEmpty()) {
+                    throw new ToolRegistry.InvalidToolArgumentsException("filter " + field + " must not be empty");
+                }
+                List<String> rendered = new ArrayList<>();
+                for (Object item : values) {
+                    rendered.add(literal(field, item));
+                }
+                clauses.add(actual + " in (" + String.join(", ", rendered) + ")");
+            } else {
+                clauses.add(actual + " = " + literal(field, value));
+            }
         }
         return String.join(" and ", clauses);
     }

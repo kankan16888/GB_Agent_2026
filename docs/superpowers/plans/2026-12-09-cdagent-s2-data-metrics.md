@@ -55,7 +55,9 @@ S2-T1 已实现：新增连接器、凭据加密、SSRF 白名单与 V5 迁移�
 
 S2-T2 已实现：字典版本化、表/字段导入、维度解析与审计；真实字典在独立 PostgreSQL 16 中验证性导入 2105 表 / 61368 字段；5 张详情页 500 的表已经客户确认在 ERP 停用，按停用表忽略。商品解析因无商品主数据记 `BLOCKED`。
 
-S2-T3 已实现：`tools.json` 单源清单、9 个只读工具、Schema 校验与分派、`GET /api/mcp/tools`；后端全量 97 个测试通过（1 个真实字典测试按环境跳过）。T4 未开始。
+S2-T3 已实现：`tools.json` 单源清单、9 个只读工具、Schema 校验与分派、`GET /api/mcp/tools`；后端全量 97 个测试通过（1 个真实字典测试按环境跳过）。
+
+S2-T4 已实现：`POST /api/tools/{tool}` 唯一入口、角色白名单、参数与字典字段校验、服务端范围注入、空范围短路、字段脱敏与 `tool.call` 审计；后端全量 112 个测试通过。真实 Bos 执行与限额实现仍待联调/T8。
 
 ---
 
@@ -78,7 +80,7 @@ S2-T3 已实现：`tools.json` 单源清单、9 个只读工具、Schema 校验�
 | S2-T1 | Bos 连接器（签名/信封/分页/超时/重试/错误归一/限流/凭据加密/SSRF 白名单） | S1 | `erp/`、`V5__erp_connection.sql` | `t1-*.txt` | PASS（Mock 契约）；真实探针 BLOCKED |
 | S2-T2 | 表/字段字典导入、版本化、维度解析 | T1 | `dictionary/`、`V6__dictionary.sql` | `t2-*.txt` | PASS（真实字典 2105 表 / 61368 字段；5 张停用表按客户确认忽略；商品解析 BLOCKED） |
 | S2-T3 | MCP 只读工具注册表与工具集 | T1 | `mcp/`、`resources/mcp/tools.json` | `t3-*.txt` | PASS（9 个只读工具；真实 Bos 执行 BLOCKED） |
-| S2-T4 | 工具网关（身份/角色/白名单/参数/范围注入/限额/脱敏/审计） | T1、T3、S1-T5 | `toolgateway/` | `t4-*.txt` | 未开始 |
+| S2-T4 | 工具网关（身份/角色/白名单/参数/范围注入/限额/脱敏/审计） | T1、T3、S1-T5 | `toolgateway/` | `t4-*.txt` | PASS（限额接口已接，实现留 T8；真实 Bos 未联调） |
 | S2-T5 | 指标字典 + 版本 + 8 个核心指标 | S1 | `metric/`、`V7__metrics.sql` | `t5-*.txt` | 未开始 |
 | S2-T6 | 本地汇总引擎（规范化/范围过滤/口径过滤/分组/校验） | T4、T5 | `aggregate/` | `t6-*.txt` | 未开始 |
 | S2-T7 | 三级对账 + 对账报告 | T6 | `reconcile/` | `t7-*.txt`、对账报告 | 未开始 |
@@ -315,6 +317,9 @@ git commit -m "s2: add read-only mcp tool registry"
 - Create: `backend/src/main/java/com/cdagent/toolgateway/ScopeInjector.java`
 - Create: `backend/src/main/java/com/cdagent/toolgateway/FieldMasker.java`
 - Create: `backend/src/main/java/com/cdagent/toolgateway/ToolController.java`
+- Create: `backend/src/main/java/com/cdagent/guard/QueryLimits.java`（T4 先定接口，T8 实现与压测）
+- Modify: `backend/src/main/java/com/cdagent/mcp/ToolRegistry.java`（拆分 validate / execute）
+- Modify: `backend/src/main/java/com/cdagent/mcp/ErpTools.java`（过滤条件支持服务端注入的范围列表；getObject 合并范围条件）
 - Test: `backend/src/test/java/com/cdagent/toolgateway/ToolGatewayTest.java`
 - Test: `backend/src/test/java/com/cdagent/toolgateway/FieldMaskerTest.java`
 
@@ -324,7 +329,7 @@ git commit -m "s2: add read-only mcp tool registry"
 - `POST /api/tools/{tool}`：需登录；模型/前端传入的 `tenantId`、`stores`、`categories` 一律忽略；越权 403；未注册 404；参数非法 400；超限 429。
 - 审计事件 `tool.call`：`tool_call_id`、`args_summary`（脱敏）、`scope`、`rows`、`duration_ms`、`status`、`trace_id`；字段符合设计 15.5。
 
-- [ ] **Step 1: 写五类拒绝测试**
+- [x] **Step 1: 写五类拒绝测试**
 
 断言：
 1. 绕过网关直接调用工具服务不可达（工具服务包内可见性 + 仅控制器经网关）。
@@ -333,20 +338,22 @@ git commit -m "s2: add read-only mcp tool registry"
 4. 超过行数/并发限额 → 429 或截断标记。
 5. 店长请求成本字段 → 返回中该字段被移除（`FieldMasker`），管理员且 `is_cost_authorized` 才可见。
 
-- [ ] **Step 2: 运行并确认失败**
+- [x] **Step 2: 运行并确认失败**
 
 ```powershell
 mvn -q -f backend/pom.xml -Dtest=ToolGatewayTest,FieldMaskerTest test
 ```
 
-- [ ] **Step 3: 实现网关与审计**
+- [x] **Step 3: 实现网关与审计**
 
 - 参数校验以 `tools.json` 的 `input_schema` 为准；字段白名单来自 T2 字典。
 - 范围注入：把 `ScopeContext` 的门店/品类编码转成结构化过滤条件，禁止模型覆盖。
-- 限额调用 T8 的 `QueryLimits`；S2-T4 先接接口，T8 补齐实现与压测。
-- 审计复用 S1 `AuditWriter`，不新增表；失败也要写 `tool.call`（`status=error`）。
+- 范围短路：门店或品类任一为空即返回 `status=empty_scope`，不调用 Bos；数据表无法同时表达门店与品类时拒绝（`scope_not_enforceable`），不静默缩小后继续。
+- 门店/品类列名暂以 `C_STORE_ID`、`C_CATEGORY_ID` 等候选约定匹配字典字段，真实 Bos 联调前视为暂定值。
+- 限额调用 T8 的 `QueryLimits`；S2-T4 先接接口，未注册实现时不施加限额，该缺口如实写入证据。
+- 审计复用 S1 `AuditWriter`，不新增表；失败也要写 `tool.call`（`status=error`）；`args_summary` 只留表名、列数、过滤字段名与分页，不记录取值。
 
-- [ ] **Step 4: 运行并确认通过**
+- [x] **Step 4: 运行并确认通过**
 
 ```powershell
 mvn -q -f backend/pom.xml -Dtest=ToolGatewayTest,FieldMaskerTest test
@@ -354,7 +361,7 @@ mvn -q -f backend/pom.xml -Dtest=ToolGatewayTest,FieldMaskerTest test
 
 证据：`docs/s2/evidence/t4-gateway.txt`、`t4-audit.txt`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```powershell
 git add backend docs/s2/evidence
