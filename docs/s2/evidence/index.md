@@ -23,6 +23,7 @@
 | S2-T4 CI | PASS | `gh run watch`（提交 `1c5b4fc`） | 本文件记录 | backend/frontend/dsh 三个作业 success |
 | S2-T5 指标字典 | PASS | `mvn -B -f backend/pom.xml "-Dtest=MetricRegistryTest,RlsCatalogTest" test` | `t5-metrics.txt` | 9 个测试通过；8 个暂定口径、别名、未定义、多版本显式选择、历史快照不变、RLS、只追加 |
 | S2-T5 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t5-backend-full.txt` | 119 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V7 |
+| S2-T5 CI | PASS | `gh run watch`（提交 `996b3e6`） | 本文件记录 | backend/frontend/dsh 三个作业 success |
 
 ## 说明
 
