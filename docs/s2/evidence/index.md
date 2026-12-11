@@ -1,6 +1,6 @@
 # S2 证据索引
 
-日期：2026-12-09（Asia/Shanghai）
+日期：2026-12-09（T1）/ 2026-12-11（T2）（Asia/Shanghai）
 分支：`feat/s1-base`（S2 从 S1 基线继续）
 
 | 编号 | 结论 | 命令 | 证据文件 | 备注 |
@@ -9,8 +9,14 @@
 | S2-T1 真实 Bos 探针 | BLOCKED | `mvn -q -f backend/pom.xml "-Dexec.mainClass=com.cdagent.erp.ErpProbeMain" exec:java` | `t1-bos-probe.txt` | 缺 `BOS_BASE_URL/BOS_APPKEY/BOS_APPSECRET`；未连接真实环境 |
 | S2-T1 全量回归（V5 迁移） | PASS | `mvn -B -f backend/pom.xml verify` | 本文件记录 | 64 个测试全部通过；Testcontainers 真实 PostgreSQL 16 上应用 V1–V5 |
 | S2-T1 CI | PASS | `gh run watch 48295787077` | 本文件记录 | 提交 `25776d3`；backend/frontend/dsh 三个作业 success |
+| S2-T2 字典导入/版本/维度解析 | PASS | `mvn -q -f backend/pom.xml "-Dtest=DictionaryImportTest,DimensionResolverTest" test` | `t2-dictionary.txt` | 13 个测试通过；v1/v2 版本、回滚、未登记字段拒绝、历史只读、审计 |
+| S2-T2 字典租户隔离（RLS） | PASS | `mvn -q -f backend/pom.xml "-Dtest=DictionaryImportTest#dictionaryIsIsolatedByTenant" test` | `t2-rls.txt` | 租户 B 看不到租户 A 的版本、表、字段 |
+| S2-T2 真实字典导入与核心表核对 | PASS | `mvn -q -f backend/pom.xml "-Dtest=RealDictionaryImportTest" test` | `t2-real-dictionary.txt` | 真实 PostgreSQL 16；2105 表 / 61368 字段 / 5 个详情页失败；核心表字段断言通过 |
+| S2-T2 全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t2-backend-full.txt` | 78 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V6 |
 
 ## 说明
 
 - “PASS（mock）”只表示 WireMock 契约与本地逻辑通过，不代表真实 Bos 已连通；真实环境结论以 `t1-bos-probe.txt` 为准。
 - 证据不含真实密钥、完整签名或连接串；测试配置中的口令均为测试专用占位。
+- 真实字典只存放在 Git 工作区之外的受控目录；`RealDictionaryImportTest` 通过本机环境变量 `CDAGENT_DICTIONARY_FILE` 指向该文件，未把字典内容提交进仓库。CI 无该文件时该测试跳过。
+- 5 张表（25856、18127、19762、20883、16162）详情页返回 HTTP 500“异常 null”，字段未取得，记 `BLOCKED`，需要时在 Bos 页面人工确认。

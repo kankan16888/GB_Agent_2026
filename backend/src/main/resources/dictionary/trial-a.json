@@ -1,0 +1,79 @@
+{
+  "capturedAt": "2026-12-11T00:00:00Z",
+  "tablesIndex": [
+    {"tableId": 90001, "tableCode": "C_STORE", "idName": "90001店仓档案", "subsystem": "主数据中心", "category": "店仓"},
+    {"tableId": 90002, "tableCode": "M_PRODUCT", "idName": "90002商品档案", "subsystem": "主数据中心", "category": "商品"},
+    {"tableId": 90003, "tableCode": "M_RETAILITEM", "idName": "90003零售明细", "subsystem": "零售中心", "category": "零售管理"},
+    {"tableId": 90004, "tableCode": "C_STOCK_ITEM", "idName": "90004库存处理", "subsystem": "库存中心", "category": "库存管理"}
+  ],
+  "failures": [],
+  "tables": [
+    {
+      "tableId": 90001,
+      "tableCode": "C_STORE",
+      "idName": "90001店仓档案",
+      "subsystem": "主数据中心",
+      "category": "店仓",
+      "metaText": "表：C_STORE , ID: 90001 , 描述：店仓档案 PK 字段: ID AK 字段: CODE",
+      "sections": [
+        {"title": "检索用字段", "rows": [
+          ["JSON字段名", "字段描述", "类型", "缺省值", "下拉框选项/关联表", "备注"],
+          ["CODE (AK)", "编号", "字符串,长度:80", "", "", ""],
+          ["NAME", "店仓名称", "字符串,长度:255", "", "", ""],
+          ["PASSWORD", "登录密码", "字符串,长度:80", "", "", ""],
+          ["C_CITY_ID", "城市", "字符串,长度:180", "", "关联表: C_CITY 城市", ""]
+        ]}
+      ]
+    },
+    {
+      "tableId": 90002,
+      "tableCode": "M_PRODUCT",
+      "idName": "90002商品档案",
+      "subsystem": "主数据中心",
+      "category": "商品",
+      "metaText": "表：M_PRODUCT , ID: 90002 , 描述：商品档案 PK 字段: ID AK 字段: NAME",
+      "sections": [
+        {"title": "检索用字段", "rows": [
+          ["JSON字段名", "字段描述", "类型", "缺省值", "下拉框选项/关联表", "备注"],
+          ["NAME (AK)", "款号", "字符串,长度:80", "", "", ""],
+          ["SPEC", "规格", "字符串,长度:80", "", "", ""],
+          ["COSTPRICE", "成本价", "数字,长度:17,2", "", "", "成本"]
+        ]}
+      ]
+    },
+    {
+      "tableId": 90003,
+      "tableCode": "M_RETAILITEM",
+      "idName": "90003零售明细",
+      "subsystem": "零售中心",
+      "category": "零售管理",
+      "metaText": "表：M_RETAILITEM , ID: 90003 , 描述：零售明细 PK 字段: ID",
+      "sections": [
+        {"title": "检索用字段", "rows": [
+          ["JSON字段名", "字段描述", "类型", "缺省值", "下拉框选项/关联表", "备注"],
+          ["M_RETAIL_ID", "零售单", "字符串,长度:80", "", "关联表: M_RETAIL 零售单", ""],
+          ["M_PRODUCT_ID", "商品", "字符串,长度:255", "", "关联表: M_PRODUCT 商品档案", ""],
+          ["QTY", "数量", "数字,长度:10", "", "", ""],
+          ["PRICEACTUAL", "实际售价", "数字,长度:17,2", "", "", ""],
+          ["TOT_AMT_ACTUAL", "实际金额", "数字,长度:17,2", "", "", ""]
+        ]}
+      ]
+    },
+    {
+      "tableId": 90004,
+      "tableCode": "C_STOCK_ITEM",
+      "idName": "90004库存处理",
+      "subsystem": "库存中心",
+      "category": "库存管理",
+      "metaText": "表：C_STOCK_ITEM , ID: 90004 , 描述：库存处理 PK 字段: ID",
+      "sections": [
+        {"title": "检索用字段", "rows": [
+          ["JSON字段名", "字段描述", "类型", "缺省值", "下拉框选项/关联表", "备注"],
+          ["C_STORE_ID", "店仓", "字符串,长度:255", "", "关联表: C_STORE 店仓档案", ""],
+          ["M_PRODUCT_ID", "商品", "字符串,长度:255", "", "关联表: M_PRODUCT 商品档案", ""],
+          ["QTY", "库存数量", "数字,长度:10", "", "", ""]
+        ]}
+      ]
+    }
+  ]
+}

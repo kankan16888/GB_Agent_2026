@@ -22,6 +22,9 @@ class RlsCatalogTest {
         "public.user_region_scope",
         "public.user_category_scope",
         "public.erp_connection",
+        "public.dictionary_version",
+        "public.table_dictionary",
+        "public.field_dictionary",
         "audit.audit_events"
     );
 

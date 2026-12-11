@@ -72,7 +72,7 @@ S2-T1 已实现：新增连接器、凭据加密、SSRF 白名单与 V5 迁移�
 | ID | 任务 | 依赖 | 主要产出 | 证据 | 状态 |
 |---|---|---|---|---|---|
 | S2-T1 | Bos 连接器（签名/信封/分页/超时/重试/错误归一/限流/凭据加密/SSRF 白名单） | S1 | `erp/`、`V5__erp_connection.sql` | `t1-*.txt` | PASS（Mock 契约）；真实探针 BLOCKED |
-| S2-T2 | 表/字段字典导入、版本化、维度解析 | T1 | `dictionary/`、`V6__dictionary.sql` | `t2-*.txt` | 未开始 |
+| S2-T2 | 表/字段字典导入、版本化、维度解析 | T1 | `dictionary/`、`V6__dictionary.sql` | `t2-*.txt` | PASS（真实字典 2105 表 / 61368 字段；5 表详情 500 记 BLOCKED；商品解析 BLOCKED） |
 | S2-T3 | MCP 只读工具注册表与工具集 | T1 | `mcp/`、`resources/mcp/tools.json` | `t3-*.txt` | 未开始 |
 | S2-T4 | 工具网关（身份/角色/白名单/参数/范围注入/限额/脱敏/审计） | T1、T3、S1-T5 | `toolgateway/` | `t4-*.txt` | 未开始 |
 | S2-T5 | 指标字典 + 版本 + 8 个核心指标 | S1 | `metric/`、`V7__metrics.sql` | `t5-*.txt` | 未开始 |
@@ -215,25 +215,25 @@ git commit -m "s2: add bos connector with secret cipher and guardrails"
 - `DimensionResolver.resolveStore(tenantId, keyword)` / `resolveCategory` / `resolveProduct` → 编码集合；解析结果必须再经 `ScopeGuard` 过滤。
 - 字典版本写入 `dictionary_version`；`erp_connection.table_dict_version` 引用当前版本。
 
-- [ ] **Step 1: 写失败的字典导入与版本回滚测试**
+- [x] **Step 1: 写失败的字典导入与版本回滚测试**
 
 断言：导入 v1 后 `fields("零售明细")` 返回登记字段；导入 v2 后 v1 仍可查；`activate(v1)` 后当前版本回到 v1；未登记字段查询抛 `UnknownFieldException`；租户 B 查不到租户 A 的字典（RLS）。
 
-- [ ] **Step 2: 运行并确认失败**
+- [x] **Step 2: 运行并确认失败**
 
 ```powershell
 mvn -q -f backend/pom.xml -Dtest=DictionaryImportTest,DimensionResolverTest test
 ```
 
-- [ ] **Step 3: 写 `V6` 迁移与导入实现**
+- [x] **Step 3: 写 `V6` 迁移与导入实现**
 
 表：`dictionary_version`、`table_dictionary`、`field_dictionary`，均带 `tenant_id`，启用 ENABLE + FORCE RLS；应用账号对版本表允许 `select/insert/update`（切换 active），对表/字段字典只 `select/insert`，禁止删除与覆盖历史版本。字段字典必须标记 `is_sensitive`、`is_cost`，供 T4 脱敏使用。
 
-- [ ] **Step 4: 实现维度解析**
+- [x] **Step 4: 实现维度解析**
 
 门店/品类解析优先查平台主数据；商品解析先用字典中的示例映射（S2 无商品主数据表，真实解析在客户环境补齐并记 `BLOCKED`）。解析结果必须调用 `ScopeGuard.requireWithin`，超出即 403。
 
-- [ ] **Step 5: 运行并确认通过**
+- [x] **Step 5: 运行并确认通过**
 
 ```powershell
 mvn -q -f backend/pom.xml -Dtest=DictionaryImportTest,DimensionResolverTest test
@@ -241,7 +241,7 @@ mvn -q -f backend/pom.xml -Dtest=DictionaryImportTest,DimensionResolverTest test
 
 证据：`docs/s2/evidence/t2-dictionary.txt`、`t2-rls.txt`。
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```powershell
 git add backend docs/s2/evidence
