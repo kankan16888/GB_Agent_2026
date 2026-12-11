@@ -16,6 +16,7 @@
 | S2-T3 只读工具注册表 | PASS | `mvn -B -f backend/pom.xml "-Dtest=ToolRegistryTest,McpManifestTest" test` | `t3-tools.txt` | 17 个测试通过；恰好 9 个只读工具、`input_schema`、`page_size` 上限 500、未知工具与非法参数拒绝 |
 | S2-T3 工具安全评审 | PASS | 清单静态评审 + 启动校验 + 接口测试 | `t3-tool-security-review.md` | 无写命令、无 `ExecuteSQL`、无凭据；过滤条件仅等值且字段/取值受限 |
 | S2-T3 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t3-backend-full.txt` | 97 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V6；新增 `queryPage`/`count` 契约用例 |
+| S2-T3 CI | PASS | `gh run watch 48821396068` | 本文件记录 | 提交 `470b337`；backend/frontend/dsh 三个作业 success |
 
 ## 说明
 
