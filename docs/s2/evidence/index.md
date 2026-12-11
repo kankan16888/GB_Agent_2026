@@ -28,6 +28,7 @@
 | S2-T6 夹具入口 | PASS（夹具） | `mvn -q -f backend/pom.xml "-Dexec.mainClass=com.cdagent.aggregate.AggregationMain" exec:java` | `t6-aggregation-main.txt` | 14 行来源、6 行纳入、3 行异常、2 行超范围、1 行超日期、2 行口径外；总分组合计一致 |
 | S2-T6 20 万行低内存复跑 | PASS | `mvn -B -f backend/pom.xml "-Dtest=AggregationBenchmarkTest" "-DargLine=-Xmx512m" test` | `t6-benchmark-512m.txt` | 1.7s，堆增量约 206MB；预算 30s |
 | S2-T6 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t6-backend-full.txt` | 125 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V7 |
+| S2-T6 CI | PASS | `gh run watch 48835064496`（提交 `bf31176`） | 本文件记录 | backend/frontend/dsh 三个作业 success |
 
 ## 说明
 
