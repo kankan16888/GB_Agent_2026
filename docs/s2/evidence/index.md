@@ -44,6 +44,7 @@
 | S2-T9 DSH 测试 | PASS | `npm --prefix dsh test` | `final-dsh.txt` | 2 个冒烟用例通过 |
 | S2-T9 Compose 静态校验 | PASS | `npm --prefix infra run validate` | `final-compose.txt` | 输出 `compose ok` |
 | S2-T9 验收报告与签字页 | CONDITIONAL GO（待签字） | — | `../S2-验收报告.md`、`../S2-签字页.md` | 出口检查 7 项通过/带 BLOCKED 条件；签字页待产品与技术负责人签署；不自动进入 S3 |
+| S2-T9 CI | PASS | `gh run watch 49081396720`（提交 `11b5873`） | 本文件记录 | 首次 `e29c78d` 因 `SchemaSmokeTest` 租户计数顺序依赖失败；改为断言种子租户存在后重跑，backend/frontend/dsh 三作业 success |
 
 ## 说明
 
