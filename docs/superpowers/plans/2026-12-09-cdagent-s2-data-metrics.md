@@ -233,8 +233,8 @@ git commit -m "s2: add bos connector with secret cipher and guardrails"
 
 **业务口径补充（来自 BOS 3.1 参考资料，仅用于解释与字典整理，不改变 Bos REST 运行时）**
 
-- 元数据层级为 `AD_TABLE → AD_COLUMN`；逻辑表名 `NAME` 与物理表 `REALTABLE_ID` 可能不同。字典必须同时登记“Bos 逻辑表名/ID/快捷码”和“物理表名/列名”，不能把 Oracle 表名直接当 Bos `Query` 的表名。
-- 字段类型：`DATENUMBER` 为 `YYYYMMDD` 数字日期，`DATETIME` 为 Oracle 日期；金额/数量精度以物理列与口径精度双重校验。字段级 `MASK`、枚举组、外键 `REF_COLUMN_ID` 可用于生成可读标签与白名单。
+- 元数据层级为 `AD_TABLE → AD_COLUMN`；逻辑表名 `NAME` 与物理表 `REALTABLE_ID` 可能不同。字典必须同时登记“Bos 逻辑表名/ID/快捷码”和“物理表名/列名”，不能把底层物理表名直接当 Bos `Query` 的表名。
+- 字段类型：`DATENUMBER` 为 `YYYYMMDD` 数字日期，`DATETIME` 为日期类型；金额/数量精度以物理列与口径精度双重校验。字段级 `MASK`、枚举组、外键 `REF_COLUMN_ID` 可用于生成可读标签与白名单。
 - 零售最小字典集：单头 `M_RETAIL`、商品行 `M_RETAILITEM`、支付行 `M_RETAILPAYITEM`。关键字段包括 `BILLDATE`、`C_STORE_ID`、`STATUS`、`RETAILBILLTYPE`、`TOT_AMT_LIST`、`TOT_AMT_ACTUAL`、`TOT_AMT_ACC`、`TYPE`、`QTY`、`PRICELIST`、`PRICEACTUAL`、`PAYAMOUNT`、`C_PAYWAY_ID`、`C_CURRENCY_ID`。
 - 品类不在 `V_RETAIL` 中，需经商品行关联商品/品类对象；字典应登记该关联路径，供 T6 真实汇总使用。
 - 库存字典：`FA_STORAGE`（当前结存）、`FA_STORAGE_FTP`（`QTYCHANGE`、`CHANGEDATE` 库存流水）、`FA_MONTHSTORE`（`QTYEND` 月结快照）、`C_PERIOD`（月结期间）；库存类指标不能只靠零售明细推导。
@@ -529,7 +529,7 @@ git commit -m "s2: add local aggregation engine with benchmark"
 - L1 对总量、L2 对门店×品类×日期分组、L3 对单据或 SKU 抽样；当前 L3 按单据号，SKU 粒度待商品主数据与品类关联接入。
 - 库存类对账使用 `FA_STORAGE`、`FA_STORAGE_FTP`、`FA_MONTHSTORE`、`C_PERIOD` 的快照与流水，先固定结存截点、SKU/店仓/组织与期初期末规则；没有快照或结存截点不清时记 `BLOCKED`，不得用零补齐。
 - 质量标记至少覆盖：头行金额差异、`NO_ROWS`（范围内无交易/无库存）、`LEDGER_UNDATED`（流水无法归属期间）、未知符号/未知支付方式/未知来源类型。质量标记与对账差异分开呈现。
-- 客户基准应由客户按其 ERP 报表口径生成，并与平台 REST 取数使用同一状态、日期、金额与范围定义；Oracle 直连仅用于核验口径，不作为平台运行时对账数据源。
+- 客户基准应由客户按其 ERP 报表口径生成，并与平台 REST 取数使用同一状态、日期、金额与范围定义；平台不提供数据库直连核验通道。
 
 - [x] **Step 1: 写失败的对账测试**
 
