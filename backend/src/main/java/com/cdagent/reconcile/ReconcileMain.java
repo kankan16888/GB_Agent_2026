@@ -86,7 +86,8 @@ public final class ReconcileMain {
     private static List<MetricDefinition> metrics() {
         return List.of(
             metric("retail_quantity", "零售数量", "quantity", 0),
-            metric("retail_amount", "零售金额", "amount", 2));
+            metric("retail_amount", "零售金额", "amount", 2),
+            metric("tag_amount", "吊牌金额", "amount", 2));
     }
 
     /**

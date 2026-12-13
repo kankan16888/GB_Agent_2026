@@ -66,9 +66,9 @@ class ReconcilerTest {
         assertEquals(List.of("L1", "L2", "L3"),
             report.levels().stream().map(ReconciliationReport.Level::level).toList());
 
-        assertEquals(2, level(report, "L1").compared());
-        assertEquals(10, level(report, "L2").compared());
-        assertEquals(10, level(report, "L3").compared());
+        assertEquals(3, level(report, "L1").compared());
+        assertEquals(15, level(report, "L2").compared());
+        assertEquals(15, level(report, "L3").compared());
         assertTrue(report.levels().stream().allMatch(level -> level.differences().isEmpty()));
 
         String json = report.toJson(MAPPER);
@@ -145,7 +145,8 @@ class ReconcilerTest {
     private static List<MetricDefinition> metrics() {
         return List.of(
             metric("retail_quantity", "零售数量", "quantity", 0),
-            metric("retail_amount", "零售金额", "amount", 2));
+            metric("retail_amount", "零售金额", "amount", 2),
+            metric("tag_amount", "吊牌金额", "amount", 2));
     }
 
     private static MetricDefinition metric(String code, String name, String unit, int precision) {

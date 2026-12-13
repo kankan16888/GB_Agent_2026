@@ -5,7 +5,8 @@
     "date": "2026-12-01",
     "metrics": {
       "retail_quantity": 3,
-      "retail_amount": 200.00
+      "retail_amount": 200.00,
+      "tag_amount": 250.00
     }
   },
   {
@@ -14,7 +15,8 @@
     "date": "2026-12-02",
     "metrics": {
       "retail_quantity": -1,
-      "retail_amount": -80.00
+      "retail_amount": -80.00,
+      "tag_amount": 100.00
     }
   },
   {
@@ -23,7 +25,8 @@
     "date": "2026-12-02",
     "metrics": {
       "retail_quantity": 3,
-      "retail_amount": 45.00
+      "retail_amount": 45.00,
+      "tag_amount": 60.00
     }
   },
   {
@@ -32,7 +35,8 @@
     "date": "2026-12-03",
     "metrics": {
       "retail_quantity": 1,
-      "retail_amount": 90.00
+      "retail_amount": 90.00,
+      "tag_amount": 100.00
     }
   },
   {
@@ -41,7 +45,8 @@
     "date": "2026-12-04",
     "metrics": {
       "retail_quantity": 2,
-      "retail_amount": 55.00
+      "retail_amount": 55.00,
+      "tag_amount": 60.00
     }
   }
 ]

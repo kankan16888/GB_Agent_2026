@@ -6,7 +6,8 @@
     "document": "R001",
     "metrics": {
       "retail_quantity": 3,
-      "retail_amount": 200.00
+      "retail_amount": 200.00,
+      "tag_amount": 250.00
     }
   },
   {
@@ -16,7 +17,8 @@
     "document": "R002",
     "metrics": {
       "retail_quantity": -1,
-      "retail_amount": -80.00
+      "retail_amount": -80.00,
+      "tag_amount": 100.00
     }
   },
   {
@@ -26,7 +28,8 @@
     "document": "R003",
     "metrics": {
       "retail_quantity": 3,
-      "retail_amount": 45.00
+      "retail_amount": 45.00,
+      "tag_amount": 60.00
     }
   },
   {
@@ -36,7 +39,8 @@
     "document": "R004",
     "metrics": {
       "retail_quantity": 1,
-      "retail_amount": 90.00
+      "retail_amount": 90.00,
+      "tag_amount": 100.00
     }
   },
   {
@@ -46,7 +50,8 @@
     "document": "R005",
     "metrics": {
       "retail_quantity": 2,
-      "retail_amount": 55.00
+      "retail_amount": 55.00,
+      "tag_amount": 60.00
     }
   }
 ]
