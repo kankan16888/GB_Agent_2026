@@ -51,7 +51,7 @@ S2 专用判定：
 
 ## 0.0 执行状态（2026-12-12）
 
-S2-T1 已实现：新增连接器、凭据加密、SSRF 白名单与 V5 迁移；Mock 契约测试 21 个通过，后端全量 64 个测试通过（Testcontainers 真实 PostgreSQL 16 应用 V1–V5）。真实 Bos 探针因缺少 `BOS_BASE_URL/BOS_APPKEY/BOS_APPSECRET` 记 `BLOCKED`。2026-12-13 更正：Bos 只有 `transactions` 一种信封，代码中 `v2` 裸数组分支属遗留，应移除。
+S2-T1 已实现：新增连接器、凭据加密、SSRF 白名单与 V5 迁移；Mock 契约测试 21 个通过，后端全量 137 个测试通过（Testcontainers 真实 PostgreSQL 16 应用 V1–V7）。2026-12-13 真实探针通过：`ping` 423ms，`M_RETAIL` / `M_RETAILITEM` / `M_RETAILPAYITEM` 单行读取成功，`range=1000` 返回 1000 行、count 正确；确认 form-urlencoded、事务数组、1-based start 与东八区时间戳。401/429 真实行为、限流阈值与性能上限未实测。2026-12-13 更正：Bos 只有 `transactions` 一种信封，代码中 `v2` 裸数组分支属遗留，应移除。
 
 S2-T2 已实现：字典版本化、表/字段导入、维度解析与审计；真实字典在独立 PostgreSQL 16 中验证性导入 2105 表 / 61368 字段；5 张详情页 500 的表已经客户确认在 ERP 停用，按停用表忽略。商品解析因无商品主数据记 `BLOCKED`。
 
@@ -87,7 +87,7 @@ S2-T9 已完成：最终回归全部通过（后端 137 / 前端 7 + 构建 / DS
 
 | ID | 任务 | 依赖 | 主要产出 | 证据 | 状态 |
 |---|---|---|---|---|---|
-| S2-T1 | Bos 连接器（签名/信封/分页/超时/重试/错误归一/限流/凭据加密/SSRF 白名单） | S1 | `erp/`、`V5__erp_connection.sql` | `t1-*.txt` | PASS（Mock 契约）；真实探针 BLOCKED |
+| S2-T1 | Bos 连接器（签名/信封/分页/超时/重试/错误归一/限流/凭据加密/SSRF 白名单） | S1 | `erp/`、`V5__erp_connection.sql` | `t1-*.txt` | PASS（Mock 契约 + 真实探针；401/429 与性能未实测） |
 | S2-T2 | 表/字段字典导入、版本化、维度解析 | T1 | `dictionary/`、`V6__dictionary.sql` | `t2-*.txt` | PASS（真实字典 2105 表 / 61368 字段；5 张停用表按客户确认忽略；商品解析 BLOCKED） |
 | S2-T3 | MCP 只读工具注册表与工具集 | T1 | `mcp/`、`resources/mcp/tools.json` | `t3-*.txt` | PASS（9 个只读工具；真实 Bos 执行 BLOCKED） |
 | S2-T4 | 工具网关（身份/角色/白名单/参数/范围注入/限额/脱敏/审计） | T1、T3、S1-T5 | `toolgateway/` | `t4-*.txt` | PASS（限额接口已接，实现留 T8；真实 Bos 未联调） |

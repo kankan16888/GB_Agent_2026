@@ -15,16 +15,17 @@ class BosEnvelopeTest {
     private final ObjectMapper mapper = new ObjectMapper();
 
     @Test
-    void v08WrapsTransactionInTransactionsObject() throws Exception {
+    void v08UsesTransactionArray() throws Exception {
         Map<String, Object> params = Map.of("table", "C_ORDER", "range", 1);
 
-        Map<String, Object> envelope = BosEnvelope.v08("Query", params);
+        Object envelope = BosEnvelope.v08("Query", params);
+        assertInstanceOf(List.class, envelope);
         String json = mapper.writeValueAsString(envelope);
 
-        assertTrue(json.startsWith("{"));
-        assertTrue(json.contains("\"transactions\""));
+        assertTrue(json.startsWith("["));
         assertTrue(json.contains("\"command\":\"Query\""));
         assertTrue(json.contains("\"table\":\"C_ORDER\""));
+        assertEquals(1, ((List<?>) envelope).size());
     }
 
     @Test

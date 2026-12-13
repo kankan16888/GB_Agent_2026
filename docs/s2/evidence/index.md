@@ -7,7 +7,7 @@
 |---|---|---|---|---|
 | S2-T1 Bos 连接器（Mock 契约） | PASS（mock） | `mvn -q -f backend/pom.xml -Dtest=BosSignerTest,BosEnvelopeTest,SecretCipherTest,BosConnectorTest,AppPropertiesValidatorTest test` | `t1-bos.txt` | 21 个测试通过；分页、401 不重试、500/超时重试、错误归一、限流、密文往返 |
 | S2-T1 真实 Bos 探针 | BLOCKED | `mvn -q -f backend/pom.xml "-Dexec.mainClass=com.cdagent.erp.ErpProbeMain" exec:java` | `t1-bos-probe.txt` | 缺 `BOS_BASE_URL/BOS_APPKEY/BOS_APPSECRET`；未连接真实环境 |
-| S2-T1 真实 Bos 探针（2026-12-13） | BLOCKED | 同上 | `t1-bos-live.txt` | 主机端口可达、HTTP 200；`sip_status=1003 binduserFaild`；明文/MD5 appSecret 均失败；UTC 时间戳返回 1002，确认东八区；连接器已改为 form-urlencoded，21 个 Mock / 137 个全量测试通过 |
+| S2-T1 真实 Bos 探针（2026-12-13） | PASS | 同上 | `t1-bos-live.txt` | 主机端口可达、HTTP 200；`ping` 423ms；`M_RETAIL` / `M_RETAILITEM` / `M_RETAILPAYITEM` 单行读取成功；`range=1000` 返回 1000 行；已确认 form-urlencoded、事务数组、1-based start、东八区时间戳 |
 | S2-T1 全量回归（V5 迁移） | PASS | `mvn -B -f backend/pom.xml verify` | 本文件记录 | 64 个测试全部通过；Testcontainers 真实 PostgreSQL 16 上应用 V1–V5 |
 | S2-T1 CI | PASS | `gh run watch 48295787077` | 本文件记录 | 提交 `25776d3`；backend/frontend/dsh 三个作业 success |
 | S2-T2 字典导入/版本/维度解析 | PASS | `mvn -q -f backend/pom.xml "-Dtest=DictionaryImportTest,DimensionResolverTest" test` | `t2-dictionary.txt` | 13 个测试通过；v1/v2 版本、回滚、未登记字段拒绝、历史只读、审计 |
@@ -50,7 +50,7 @@
 ## 说明
 
 - “PASS（mock）”只表示 WireMock 契约与本地逻辑通过，不代表真实 Bos 已连通；真实环境结论以 `t1-bos-probe.txt` 与 `t1-bos-live.txt` 为准。
-- 2026-12-13 真实探针已确认主机、端点与东八区时间戳，但认证停在 `1003 binduserFaild`；在 appkey 绑定/权限或专用 API 账号确认前，T1 真实环境保持 `BLOCKED`。
+- 2026-12-13 真实探针已通过：`ping` 成功，三张零售表可读，1000 行分页与 `count` 语义已验证；T1 真实环境由 `BLOCKED` 改为 `PASS`。工具网关、汇总与对账的真实联调仍待执行。
 - 证据不含真实密钥、完整签名或连接串；测试配置中的口令均为测试专用占位。
 - 真实字典只存放在 Git 工作区之外的受控目录；`RealDictionaryImportTest` 通过本机环境变量 `CDAGENT_DICTIONARY_FILE` 指向该文件，未把字典内容提交进仓库。CI 无该文件时该测试跳过。
 - 5 张表（25856、18127、19762、20883、16162）详情页返回 HTTP 500“异常 null”。客户已确认这些表在 ERP 内停用，按停用表忽略；`failedTableCount=5` 保留为导入事实，不再作为 BLOCKED 或待办。

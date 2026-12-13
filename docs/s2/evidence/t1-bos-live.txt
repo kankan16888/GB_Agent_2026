@@ -5,35 +5,36 @@ S2-T1 真实 Bos 探针
 端点：/servlets/binserv/Rest
 网络：公网 TCP 可达，未使用 VPN / 专线 / 零信任客户端
 
-一、连通性
+一、连通与认证
 - TCP 2831：可达
 - HTTP 端点：HTTP/1.1 200
-- 响应头：sip_status 存在，响应体为纯文本错误信息
+- 信封：v08
+- appkey：客户提供的 REST 账号，未写入证据
+- appSecret：按账号口令的 MD5 使用，未写入证据
+- 探针结果：status=OK，latencyMs=423，version=null
+- 说明：此前 1003 binduserFaild 由 appkey 不正确导致；更换客户提供的 REST 账号后通过
 
-二、认证结果
-- sip_status：1003
-- 响应体：binduserFaild(用户绑定失败)
-- appkey：已提供，未写入证据
-- appSecret：分别以“明文口令”和“口令 MD5”两种形式尝试，均为 1003
-- 未出现 1001（签名无效）或 1009（用户认证失败）
+二、真实只读查询
+- M_RETAIL：status=9999，count=549800，单行读取成功
+- M_RETAILITEM：status=9999，count=1378101，单行读取成功
+- M_RETAILPAYITEM：status=9999，count=177587，单行读取成功
+- M_RETAIL 单页 range=1000：status=9999，rows=1000，count=549800，首尾 ID 连续返回
+- 字段读取成功：BILLDATE、C_STORE_ID、STATUS、RETAILBILLTYPE、TOT_AMT_LIST、TOT_AMT_ACTUAL、QTY、TYPE、PRICELIST、PAYAMOUNT
+- 返回行是数组，列顺序与请求 columns 一致；STATUS / RETAILBILLTYPE / TYPE 返回本地化标签，不是数字码
 
-三、时间戳验证
-- 东八区时间 `yyyy-MM-dd HH:mm:ss.SSS`：返回 1003
-- UTC 时间：返回 1002 reqTimeout(请求过期)
-- 结论：服务端按东八区校验时间戳，当前时间格式与时区正确
+三、协议结论
+- 认证参数与 transactions 必须放在 `application/x-www-form-urlencoded` 表单体
+- `transactions` 值是 transaction 数组，不是 `{"transactions":[...]}` 对象
+- `start` 为 1-based；`start=0` 返回 sip_status=0000
+- `range` 可取 1000，服务端按请求返回 1000 行；count=true 返回总数
+- 时间戳必须使用东八区 `yyyy-MM-dd HH:mm:ss.SSS`；UTC 时间戳返回 1002
 
-四、请求格式修正
-- 官方 SDK 与 rest.js 使用 `application/x-www-form-urlencoded`，认证参数与 `transactions` 均放在表单体
-- 连接器已由 JSON body 改为 form-urlencoded；`ping` 表改为客户确认可读的 `M_RETAIL`，列 `ID`
-- Mock 契约测试：21 个通过
+四、验证结果
+- T1 Mock 契约测试：21 个通过
 - 后端全量回归：137 个通过、1 个按环境跳过
+- 真实探针：PASS
+- 未验证：401/429 真实行为、限流阈值、错误码细节、性能上限、T3/T4/T6 真实链路
 
 五、结论
-状态：BLOCKED
-原因：Bos 在用户绑定阶段返回 1003，尚未进入 Query 执行。
-需要：
-1. 确认 REST appkey 是否为可用的 API 用户，而不是仅 UI 登录账号；
-2. 确认该用户已绑定 client_id=37 / org_id=27，且具备 Query 权限；
-3. 提供一条客户侧可用的 curl/Postman 请求样例（密钥脱敏），或由 Bos 管理员创建专用只读 API 账号。
-
-未验证部分：真实 Query 成功响应、分页、count 语义、字段返回格式、限流与错误码。
+状态：PASS（T1 真实探针与只读查询）
+说明：T1 只证明连接器可连通并读取三张零售表；工具网关、汇总与对账的真实联调仍待执行。
