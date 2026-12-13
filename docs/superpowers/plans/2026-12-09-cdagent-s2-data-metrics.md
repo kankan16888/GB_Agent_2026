@@ -231,6 +231,16 @@ git commit -m "s2: add bos connector with secret cipher and guardrails"
 - `DimensionResolver.resolveStore(tenantId, keyword)` / `resolveCategory` / `resolveProduct` → 编码集合；解析结果必须再经 `ScopeGuard` 过滤。
 - 字典版本写入 `dictionary_version`；`erp_connection.table_dict_version` 引用当前版本。
 
+**业务口径补充（来自 BOS 3.1 参考资料，仅用于解释与字典整理，不改变 Bos REST 运行时）**
+
+- 元数据层级为 `AD_TABLE → AD_COLUMN`；逻辑表名 `NAME` 与物理表 `REALTABLE_ID` 可能不同。字典必须同时登记“Bos 逻辑表名/ID/快捷码”和“物理表名/列名”，不能把 Oracle 表名直接当 Bos `Query` 的表名。
+- 字段类型：`DATENUMBER` 为 `YYYYMMDD` 数字日期，`DATETIME` 为 Oracle 日期；金额/数量精度以物理列与口径精度双重校验。字段级 `MASK`、枚举组、外键 `REF_COLUMN_ID` 可用于生成可读标签与白名单。
+- 零售最小字典集：单头 `M_RETAIL`、商品行 `M_RETAILITEM`、支付行 `M_RETAILPAYITEM`。关键字段包括 `BILLDATE`、`C_STORE_ID`、`STATUS`、`RETAILBILLTYPE`、`TOT_AMT_LIST`、`TOT_AMT_ACTUAL`、`TOT_AMT_ACC`、`TYPE`、`QTY`、`PRICELIST`、`PRICEACTUAL`、`PAYAMOUNT`、`C_PAYWAY_ID`、`C_CURRENCY_ID`。
+- 品类不在 `V_RETAIL` 中，需经商品行关联商品/品类对象；字典应登记该关联路径，供 T6 真实汇总使用。
+- 库存字典：`FA_STORAGE`（当前结存）、`FA_STORAGE_FTP`（`QTYCHANGE`、`CHANGEDATE` 库存流水）、`FA_MONTHSTORE`（`QTYEND` 月结快照）、`C_PERIOD`（月结期间）；库存类指标不能只靠零售明细推导。
+- 敏感字段：支付行银行卡号、支付标识，以及成本/毛利字段，必须在字段字典标记 `is_sensitive` / `is_cost`，供 T4 脱敏。
+- 以上为业务口径参考，不代表当前客户已启用全部表或字段；真实可用性仍以 T1/T2 联调与字典导入结果为准。
+
 - [x] **Step 1: 写失败的字典导入与版本回滚测试**
 
 断言：导入 v1 后 `fields("零售明细")` 返回登记字段；导入 v2 后 v1 仍可查；`activate(v1)` 后当前版本回到 v1；未登记字段查询抛 `UnknownFieldException`；租户 B 查不到租户 A 的字典（RLS）。
@@ -450,6 +460,17 @@ git commit -m "s2: add provisional metric dictionary"
 - `ErpRowSource` 抽象数据来源：生产用 `BosRowSource`（经 T4 网关）；测试用固定夹具；禁止绕过工具网关直连 Bos。
 - `AggregationMain`：固定脚本入口，按夹具数据输出 3 个核心指标的 L1 汇总与耗时。
 
+**业务口径补充（来自 BOS 3.1 参考资料，仅用于解释口径，不改变 Bos REST 运行时）**
+
+- 粒度：单头 `M_RETAIL`、商品行 `M_RETAILITEM`、支付行 `M_RETAILPAYITEM` 三者是一对多关系；商品行与支付行直接 JOIN 会放大金额，必须分表按主键聚合。
+- 金额：`TOT_AMT_LIST` 是标价、`TOT_AMT_ACTUAL` 是成交、`TOT_AMT_ACC` 是结算，三者不可混用；零售金额与吊牌金额分别取自对应字段，退货/红冲按实际有符号金额汇总，已为负数的行不得再次取反。
+- 状态与类型：样例 `STATUS=2` 为提交，`RETAILBILLTYPE='CMR'` 为正常零售；商品行 `TYPE` 样例 1 正常、2 退货、3 赠品、5 换货。口径过滤必须显式写明，不用单头 `DOCTYPE` 推断退货。
+- 日期：`BILLDATE` 是单据日 `YYYYMMDD`；库存变动日看 `DATEOUT`，不能用 `BILLDATE` 代替。日期范围过滤需保持包含首尾的约定，并与真实列类型核对。
+- 头行差异：单头成交额与商品行净额可能不一致（缺行、舍入、价格或批次），应作为质量指标单独输出，不得强行抹平。
+- 品类：`V_RETAIL` 无品类列，需经商品行关联商品/品类；夹具可直接提供品类码，真实汇总结论仍以客户字段路径为准。
+- 库存类指标：期末库存数量、库存金额、售罄率应来自 `FA_STORAGE` + `FA_STORAGE_FTP`，历史期初用 `FA_MONTHSTORE` + `C_PERIOD` 快照；本任务只实现 5 个零售侧指标，库存类保持未实现，待快照表与口径确认后再接入。
+- 支付与导购数据独立聚合；支付行银行卡号、支付标识等敏感列不得进入汇总结果或证据。
+
 - [x] **Step 1: 写失败的口径与合计测试**
 
 断言：
@@ -500,6 +521,15 @@ git commit -m "s2: add local aggregation engine with benchmark"
 - `ReconciliationReport`：级别、基准来源、指标版本、通过/差异、差异明细（组/行）、生成时间；输出 JSON + Markdown。
 - `ReconcileMain`：读取夹具基准，跑平台汇总，生成 `docs/s2/evidence/t7-reconcile-report.md`。
 - 真实客户 ERP 报表未提供时，报告明确标注 `BLOCKED: customer baseline missing`，不得记为通过。
+
+**业务口径补充（来自 BOS 3.1 参考资料，仅用于解释基准口径，不改变 Bos REST 运行时）**
+
+- 基准必须写明：数据来源与抽取时间、状态过滤（如 `STATUS=2`）、零售类型（如 `RETAILBILLTYPE='CMR'`）、日期字段（单据日 `BILLDATE` 或库存日 `DATEOUT`）、金额字段（标价/成交/结算）、符号规则、币种、门店/品类/单据范围、头行口径。
+- 金额与数量按实际有符号明细汇总；退货/红冲已为负数的行不得再次取反。头行差异应作为单独质量项呈现，不作为对账失败强行抹平。
+- L1 对总量、L2 对门店×品类×日期分组、L3 对单据或 SKU 抽样；当前 L3 按单据号，SKU 粒度待商品主数据与品类关联接入。
+- 库存类对账使用 `FA_STORAGE`、`FA_STORAGE_FTP`、`FA_MONTHSTORE`、`C_PERIOD` 的快照与流水，先固定结存截点、SKU/店仓/组织与期初期末规则；没有快照或结存截点不清时记 `BLOCKED`，不得用零补齐。
+- 质量标记至少覆盖：头行金额差异、`NO_ROWS`（范围内无交易/无库存）、`LEDGER_UNDATED`（流水无法归属期间）、未知符号/未知支付方式/未知来源类型。质量标记与对账差异分开呈现。
+- 客户基准应由客户按其 ERP 报表口径生成，并与平台 REST 取数使用同一状态、日期、金额与范围定义；Oracle 直连仅用于核验口径，不作为平台运行时对账数据源。
 
 - [x] **Step 1: 写失败的对账测试**
 
