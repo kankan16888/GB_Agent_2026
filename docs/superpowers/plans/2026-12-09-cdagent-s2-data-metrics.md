@@ -51,7 +51,7 @@ S2 专用判定：
 
 ## 0.0 执行状态（2026-12-12）
 
-S2-T1 已实现：新增连接器、凭据加密、SSRF 白名单与 V5 迁移；Mock 契约测试 21 个通过，后端全量 64 个测试通过（Testcontainers 真实 PostgreSQL 16 应用 V1–V5）。真实 Bos 探针因缺少 `BOS_BASE_URL/BOS_APPKEY/BOS_APPSECRET` 记 `BLOCKED`。
+S2-T1 已实现：新增连接器、凭据加密、SSRF 白名单与 V5 迁移；Mock 契约测试 21 个通过，后端全量 64 个测试通过（Testcontainers 真实 PostgreSQL 16 应用 V1–V5）。真实 Bos 探针因缺少 `BOS_BASE_URL/BOS_APPKEY/BOS_APPSECRET` 记 `BLOCKED`。2026-12-13 更正：Bos 只有 `transactions` 一种信封，代码中 `v2` 裸数组分支属遗留，应移除。
 
 S2-T2 已实现：字典版本化、表/字段导入、维度解析与审计；真实字典在独立 PostgreSQL 16 中验证性导入 2105 表 / 61368 字段；5 张详情页 500 的表已经客户确认在 ERP 停用，按停用表忽略。商品解析因无商品主数据记 `BLOCKED`。
 
@@ -123,7 +123,7 @@ S2-T9 已完成：最终回归全部通过（后端 137 / 前端 7 + 构建 / DS
 
 **Interfaces:**
 - `BosSigner.sign(appkey, timestamp, appSecret)` → 32 位小写 MD5；`timestamp(Instant)` → `yyyy-MM-dd HH:mm:ss.SSS`（Asia/Shanghai）。
-- `BosEnvelope.v08(command, params)` / `BosEnvelope.v2(command, params)` → 对应两种请求体；版本由连接配置决定。
+- `BosEnvelope.v08(command, params)` → 统一请求体：顶层 `transactions` 数组，元素为 `{id, command, params}`。所有 Bos 接口只有这一种信封，**不存在裸数组**（2026-12-13 客户确认）。
 - `BosConnector.query(BosQuery)` → 分页拉全后的 `BosPageResult`；`ping()` → 连通性、时延、版本（若返回）。
 - `BosConnector` 统一异常：`BosAuthException`（不重试）、`BosTimeoutException`（有限重试）、`BosRateLimitedException`（退避）、`BosProtocolException`（归一错误码）。
 - `SecretCipher.encrypt/decrypt`：AES-GCM；密文含 IV 与版本前缀，可直接存 `secret_ciphertext`。
@@ -141,7 +141,7 @@ class BosSignerTest {
 }
 ```
 
-`BosEnvelopeTest` 断言 v08 顶层为 `transactions` 包装、v2 为顶层数组；`SecretCipherTest` 断言同一明文两次加密结果不同、解密可还原、篡改密文抛异常。
+`BosEnvelopeTest` 断言顶层为 `transactions` 包装、且 transaction 含 `id/command/params`；`SecretCipherTest` 断言同一明文两次加密结果不同、解密可还原、篡改密文抛异常。
 
 - [ ] **Step 2: 运行并确认失败**
 
@@ -653,7 +653,7 @@ git commit -m "docs: publish s2 acceptance report"
 | 风险 | 触发信号 | 应对 |
 |---|---|---|
 | Bos 凭据长期缺失 | G1 持续 BLOCKED | Mock-first 完成链路与测试；真实探针留空并如实标注；不承诺演示日期 |
-| Bos 字段/信封与文档不一致 | 契约测试与真实环境结果不同 | 连接器适配层 + 租户级信封配置；以实测为准更新字典 |
+| Bos 字段/信封与文档不一致 | 契约测试与真实环境结果不同 | 连接器适配层；以实测为准更新字典（信封固定 `transactions`，无裸数组） |
 | 指标口径未冻结 | 对账反复差异 | 版本化 + 歧义必须选择 + owner 签字；未登记指标拒绝 |
 | 20 万行性能不达标 | 超过 30s 或 OOM | 列裁剪、流式分页、PG 临时表、分片；先保 8 个核心指标 |
 | 范围被绕过 | 网关拒绝用例失败 | 范围在取数/汇总/返回三处执行；RLS 兜底；越权即 403 |

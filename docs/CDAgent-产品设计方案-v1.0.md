@@ -1,5 +1,7 @@
 # CDAgent 产品设计方案 v1.0（完整版）
 
+> **2026-12-13 更正**：本文关于「两版文档信封结构不一致、需要 `envelope: v08 | v2` 可配置」的结论已被客户方推翻。所有 Bos 接口的业务参数统一封装为 `transactions=[{id, command, params}, ...]`，**不存在裸数组请求方式**。本文其余相关表述仅作历史留存，不得作为实施依据；实施以 [产品设计方案 v2.0](CDAgent-产品设计方案-v2.0.md) 为准。
+
 | 项目   | 内容                                                                                                                                                           |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 项目代号 | CDAgent（面向伯俊 ERP 客户的多租户 AI Agent 平台）                                                                                                                         |
@@ -442,7 +444,7 @@ public interface ErpConnector {
 | 端点   | `POST {baseUrl}/servlets/binserv/Rest`，UTF-8，JSON                                                        |
 | 鉴权参数 | `sip_appkey`、`sip_timestamp`（`yyyy-MM-dd HH:mm:ss.SSS`）、`sip_sign`                                       |
 | 签名   | `MD5(appkey + timestamp + appSecret)`，32 位小写；`appSecret` = 用户密码的 MD5                                     |
-| 请求体  | `transactions` 数组，每项含 `id`、`command`、`params`（两版文档信封不一致，须做成可配置）                                          |
+| 请求体  | `transactions` 数组，每项含 `id`、`command`、`params`（2026-12-13 更正：所有接口仅此一种信封，无裸数组）                                          |
 | 成功标志 | 响应头 `sip_status=9999`；响应体每项 `code=0`                                                                     |
 | 查询   | `command=Query`，参数 `table`、`columns`、`params`（列条件或 and/or 表达式）、`start`（0 基待验证）、`range`、`count`、`orderby` |
 | 明细   | `command=GetObject`，参数 `table`、`id`、`reftables`                                                          |
@@ -458,7 +460,7 @@ public interface ErpConnector {
 | C1 | **Query 不支持聚合**（无 sum/group by），只能按行取明细     | 经营日报、库存健康、补货建议无法直接实现  | 预置只读 `ad_sql` 聚合脚本，或官方报表/汇总接口；P0 必须先验证 |
 | C2 | **接口以"用户身份"运行**，权限由 ERP 账号决定，Query 自动叠加权限过滤 | 全租户共用服务账号会让所有用户继承全量权限 | 平台侧强制注入数据范围条件 + 连接器参数白名单               |
 | C3 | **无事件推送 / Webhook**，只有同步请求-响应               | 无法做实时异常告警             | 产品上把"异常发现"定义为 T+1 或定时刷新，不承诺实时          |
-| C4 | 两版文档信封结构不一致                                 | 连接器硬编码会错              | 信封格式做成每租户可配置项（`envelope: v08 \| v2`）   |
+| C4 | ~~两版文档信封结构不一致~~（2026-12-13 已澄清：统一 `transactions`，无裸数组） | 连接器硬编码会错 | `envelope` 仅保留 `v08`，不再支持 `v2` |
 
 ### 7.4 实现约束
 
@@ -855,7 +857,7 @@ event: error           data: {"code":"ERP_TIMEOUT","message":"ERP 响应超时�
 | --- | ------------ | ---------------------------------- | -------------------- |
 | T1  | 签名与时间戳       | 连续发起 3 次请求，间隔 1s/5min/1天           | 明确时间窗口；签名错误码可复现      |
 | T2  | `sip_*` 传参位置 | 分别试表单参数与 Header                    | 确定唯一可用方式             |
-| T3  | 信封格式         | 分别试 `transactions=[...]` 与顶层数组     | 确定客户版本用哪种            |
+| T3  | ~~信封格式~~ | 已澄清：统一 `transactions` 包装，无裸数组（2026-12-13） | 已关闭，无需实测 |
 | T4  | HTTPS 支持     | 用 https 访问同一端点                     | 成功或明确失败原因            |
 | T5  | 聚合能力边界       | columns 传 `SUM(QTY)` / group by 字段 | 确认是否报错（预期失败，用于固化结论）  |
 | T6  | `ad_sql` 路径  | ERP 配置只读聚合 SQL，用 `ExecuteSQL` 调用   | 返回正确聚合值；记录配置步骤与权限    |
@@ -991,7 +993,7 @@ event: error           data: {"code":"ERP_TIMEOUT","message":"ERP 响应超时�
 | 【事实】     | 支持事务、幂等（待实测）、批量导入；存在 14 个命令                                   |
 | 【事实】     | 单据状态用 `STATUS` 字段，2 = 已提交                                     |
 | 【不支持】    | Query 无聚合（sum/group by）；无事件推送/Webhook                         |
-| 【待验证】    | 两版文档信封结构不一致，当前客户版本用哪种                                         |
+| 【已澄清】    | 所有接口统一 `transactions` 信封，无裸数组（2026-12-13 客户确认）                                         |
 | 【待验证】    | `start` 是否 0 基；`rest.query.max.range` 实际值；错误码与限流策略；HTTPS 支持   |
 | 【推断，待确认】 | 存在多帐套/多组织（`AD_CLIENT_ID` / `AD_ORG_ID`）维度                     |
 | 【假设】     | 客户愿为"减少查数时间 + 更快发现异常"付费，而非为"AI"本身付费（须客户访谈验证）                  |

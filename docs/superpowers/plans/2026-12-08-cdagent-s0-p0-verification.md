@@ -1,5 +1,7 @@
 # CDAgent S0：P0 验证执行计划
 
+> **2026-12-13 更正**：本计划中「两种信封 `v08` / `v2`」的说法已被客户方推翻。所有 Bos 接口的业务参数统一封装为 `transactions=[{id, command, params}, ...]`，**不存在裸数组**。本文件中出现的 `BosEnvelope.v2`、`BOS_ENVELOPE=v2`、以及"顶层数组"表述均视为已废弃的错误假设，后续实现只保留 `transactions` 一种信封。S0 已执行内容作为历史留存，不做回溯修改。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 用最小探针证明或证伪设计中的 P0 门 G1–G7，产出可复现证据与 Go/No-Go 结论；本阶段不写产品功能代码。
@@ -299,7 +301,7 @@ git commit -m "spike: bootstrap java and node probe workspaces"
 
 **Interfaces:**
 - Consumes: Task 1 工程。
-- Produces: `BosSigner.sign(appkey, timestamp, appSecret)` 返回 32 位小写 MD5；`BosSigner.timestamp(Instant)` 返回 `yyyy-MM-dd HH:mm:ss.SSS`（Asia/Shanghai）；`BosEnvelope.v08(command, params)` 返回带 `transactions` 包装的 Map，`BosEnvelope.v2(command, params)` 返回顶层数组。
+- Produces: `BosSigner.sign(appkey, timestamp, appSecret)` 返回 32 位小写 MD5；`BosSigner.timestamp(Instant)` 返回 `yyyy-MM-dd HH:mm:ss.SSS`（Asia/Shanghai）；`BosEnvelope.v08(command, params)` 返回带 `transactions` 包装的 Map。~~`BosEnvelope.v2` 返回顶层数组~~（2026-12-13 更正：Bos 不存在裸数组信封，该方法作废）。
 
 - [ ] **Step 1: 写失败测试（含固定签名向量）**
 
@@ -613,7 +615,7 @@ git commit -m "spike: verify bos pagination and row truncation"
 - Create: `docs/p0/evidence/g1-readme.md`
 
 **Interfaces:**
-- Consumes: 环境变量 `BOS_BASE_URL`、`BOS_APPKEY`、`BOS_APPSECRET`、`BOS_ENVELOPE`（`v08`/`v2`）、`BOS_TABLE`、`BOS_COLUMNS`（逗号分隔）。
+- Consumes: 环境变量 `BOS_BASE_URL`、`BOS_APPKEY`、`BOS_APPSECRET`、`BOS_ENVELOPE`（历史参数，合法值仅 `v08`）、`BOS_TABLE`、`BOS_COLUMNS`（逗号分隔）。2026-12-13 更正：`v2` 取值作废，Bos 无裸数组信封。
 - Produces: 打印并写入 `g1-real.json`，字段：`status`（`OK`/`FAILED`/`BLOCKED`）、`httpStatus`、`sipStatus`、`rows`、`latencyMs`、`envelope`、`table`、`error`；退出码 `0=OK`、`1=FAILED`、`2=BLOCKED`。
 
 - [ ] **Step 1: 写探针（失败优先：先写 README 验收命令）**
@@ -634,7 +636,7 @@ mvn -q -f spike/pom.xml exec:java -Dexec.mainClass=com.cdagent.spike.bos.BosProb
 ## 通过标准
 
 - `g1-real.json.status = OK`，`rows ≥ 1`，`latencyMs` 已记录。
-- 记录实际可用的 `sip_*` 传参位置（Query 参数或 Header）与信封版本。
+- 记录实际可用的 `sip_*` 传参位置（Query 参数或 Header）。信封固定为 `transactions` 包装，无裸数组（2026-12-13 客户确认）。
 - 证据文件不得包含 `BOS_APPSECRET`。
 ````
 
@@ -677,14 +679,14 @@ public final class BosProbeMain {
             System.exit(2);
         }
 
-        String envelope = envOrDefault("BOS_ENVELOPE", "v08");
+        String envelope = "v08"; // 2026-12-13 更正：Bos 仅此一种信封，无裸数组
         String table = envOrDefault("BOS_TABLE", "C_ORDER");
         List<String> columns = List.of(envOrDefault("BOS_COLUMNS", "ID,AK").split(","));
         String ts = BosSigner.timestamp(Instant.now(), ZoneId.of("Asia/Shanghai"));
         String sign = BosSigner.sign(appkey, ts, secret);
 
         Map<String, Object> params = Map.of("table", table, "columns", columns, "start", 0, "range", 1);
-        Object body = "v08".equals(envelope) ? BosEnvelope.v08("Query", params) : BosEnvelope.v2("Query", params);
+        Object body = BosEnvelope.v08("Query", params); // 2026-12-13 更正：Bos 只支持 transactions 信封，原 v2 裸数组分支作废
 
         long begin = System.currentTimeMillis();
         var request = HttpRequest.newBuilder(URI.create(base + "?sip_appkey=" + appkey

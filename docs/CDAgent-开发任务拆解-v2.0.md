@@ -173,7 +173,7 @@ DSH 集成（E03）与 ERP 接入（E02）可并行；前端（E07）可在 API 
 | ID | 任务 | 说明 | 产出 | 依赖 | 验收标准 | 规模 | 优先级 |
 |---|---|---|---|---|---|---|---|
 | E02-F1-T01 | 连接配置模型 | base_url、appkey、密文 secret、envelope、client/org、page_size、timeout、rate_limit | 表结构 + 配置 API | E00-F3-T04 | 配置项覆盖 v2.0 7.2 | M | P0 |
-| E02-F1-T02 | 签名与请求封装 | `sip_appkey/timestamp/sign`；支持 v08/v2 信封 | `BosClient` | T01 | 可按两种信封发请求 | M | P0 |
+| E02-F1-T02 | 签名与请求封装 | `sip_appkey/timestamp/sign`；统一 `transactions` 信封（无裸数组） | `BosClient` | T01 | 可按 v0.8 信封发请求 | M | P0 |
 | E02-F1-T03 | 响应与错误码归一 | Header `sip_status` + Body `code`；映射平台错误码 | `BosErrorMapper` | T02 | 鉴权/权限/超时/业务错误可区分 | M | P0 |
 | E02-F1-T04 | 分页拉全 | 按 `range` 循环；最大行数/字节护栏；流式回调 | `BosPager` | T02 | 可拉全 1 万+ 行并标记部分失败 | L | P0 |
 | E02-F1-T05 | 超时、重试、限流 | 连接/读取超时；指数退避；令牌桶 | 客户端策略 | T02 | 鉴权错误不重试 | M | P1 |

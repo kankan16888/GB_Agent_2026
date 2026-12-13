@@ -15,5 +15,5 @@ mvn -q -f spike/pom.xml compile exec:java "-Dexec.mainClass=com.cdagent.spike.bo
 ## 通过标准
 
 - `g1-real.json.status = OK`，`rows ≥ 1`，`latencyMs` 已记录。
-- 记录实际可用的 `sip_*` 传参位置（Query 参数或 Header）与信封版本。
+- 记录实际可用的 `sip_*` 传参位置（Query 参数或 Header）。信封固定为 `transactions` 包装，无裸数组（2026-12-13 客户确认）。
 - 证据文件不得包含 `BOS_APPSECRET`。
