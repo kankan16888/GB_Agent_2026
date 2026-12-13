@@ -39,6 +39,14 @@ cdagent:
   erp:
     secret-key: ${CDAGENT_ERP_SECRET_KEY:}
     allowed-hosts: ${CDAGENT_ERP_ALLOWED_HOSTS:}
+  guard:
+    max-rows: ${CDAGENT_GUARD_MAX_ROWS:200000}
+    max-bytes: ${CDAGENT_GUARD_MAX_BYTES:104857600}
+    tool-timeout: ${CDAGENT_GUARD_TOOL_TIMEOUT:60s}
+    turn-timeout: ${CDAGENT_GUARD_TURN_TIMEOUT:10m}
+    tenant-concurrency: ${CDAGENT_GUARD_TENANT_CONCURRENCY:10}
+    user-concurrency: ${CDAGENT_GUARD_USER_CONCURRENCY:2}
+    page-size: ${CDAGENT_GUARD_PAGE_SIZE:100}
   bootstrap:
     enabled: ${CDAGENT_BOOTSTRAP_ENABLED:false}
     tenant-code: ${CDAGENT_BOOTSTRAP_TENANT_CODE:}

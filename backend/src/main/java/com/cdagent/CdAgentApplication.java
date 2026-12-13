@@ -3,6 +3,7 @@ package com.cdagent;
 import com.cdagent.config.AppProperties;
 import com.cdagent.config.AppPropertiesValidator;
 import com.cdagent.config.BootstrapProperties;
+import com.cdagent.guard.QueryGuardProperties;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -12,7 +13,7 @@ import org.springframework.context.annotation.Bean;
 import java.util.List;
 
 @SpringBootApplication
-@EnableConfigurationProperties({AppProperties.class, BootstrapProperties.class})
+@EnableConfigurationProperties({AppProperties.class, BootstrapProperties.class, QueryGuardProperties.class})
 public class CdAgentApplication {
 
     public static void main(String[] args) {

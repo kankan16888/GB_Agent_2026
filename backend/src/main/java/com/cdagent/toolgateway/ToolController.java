@@ -63,6 +63,9 @@ public class ToolController {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header("Retry-After", "1")
                 .body(Map.of("error", "rate_limited"));
+        } catch (QueryLimits.ToolTimeoutException e) {
+            return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT)
+                .body(Map.of("error", "tool_timeout", "async_eligible", true));
         } catch (BosConnector.BosRateLimitedException e) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header("Retry-After", "60")

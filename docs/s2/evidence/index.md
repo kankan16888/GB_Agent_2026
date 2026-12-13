@@ -33,6 +33,10 @@
 | S2-T7 对账报告 | PASS（夹具） | `mvn -q -f backend/pom.xml "-Dexec.mainClass=com.cdagent.reconcile.ReconcileMain" exec:java` | `t7-reconcile.txt`、`t7-reconcile-report.md` | JSON + Markdown；报告末尾明确 `BLOCKED: customer baseline missing`，未记为已对账 |
 | S2-T7 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t7-backend-full.txt` | 127 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V7 |
 | S2-T7 CI | PASS | `gh run watch 48837472435`（提交 `93854bd`） | 本文件记录 | backend/frontend/dsh 三个作业 success |
+| S2-T8 护栏定向 | PASS | `mvn -B -f backend/pom.xml "-Dtest=QueryLimitsTest,ConcurrencyLimiterTest,AggregationBenchmarkTest" test` | `t8-guard.txt` | 11 个测试通过；20 万+1 行与字节超限截断、50ms 超时、租户第 11 / 用户第 3 并发拒绝、部分失败原因必填、引擎行数护栏 |
+| S2-T8 20 万行基准 | PASS | 同上 | `t8-guard.txt` | 1.8s ≤ 30s；护栏默认阈值下不截断 |
+| S2-T8 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t8-backend-full.txt` | 137 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V7 |
+| S2-T8 未验证边界 | BLOCKED | — | 本文件记录 | 轮次级超时（`turn-timeout`）已配置但 S2 无 Agent 轮次可执行；多实例分布式限流与异步执行属 S5，未实现 |
 
 ## 说明
 

@@ -2,6 +2,7 @@ package com.cdagent.toolgateway;
 
 import com.cdagent.audit.AuditWriter;
 import com.cdagent.erp.bos.BosConnector;
+import com.cdagent.guard.PartialResult;
 import com.cdagent.guard.QueryLimits;
 import com.cdagent.mcp.ToolRegistry;
 import com.cdagent.scope.ScopeViolationException;
@@ -67,14 +68,26 @@ public class ToolGateway {
                 acquired = true;
             }
 
-            Object data = toolRegistry.execute(toolName, decision.args(), context);
+            Object data = limits == null
+                ? toolRegistry.execute(toolName, decision.args(), context)
+                : limits.runWithTimeout(() -> toolRegistry.execute(toolName, decision.args(), context));
             boolean costAllowed = MASKED_TOOLS.contains(toolName)
                 && toolPolicy.canViewCost(context.tenantId(), context.userId());
             FieldMasker.Masked masked = fieldMasker.mask(context, toolName, decision.args(), data, costAllowed);
 
             int rows = rowCount(masked.data());
-            audit(context, toolName, toolCallId, safeArgs, rows, "success", begin, null);
-            return new ToolResult(toolName, "ok", masked.data(), rows, truncated(masked.data()),
+            boolean truncated = truncated(masked.data());
+            String status = "ok";
+            Object resultData = masked.data();
+            if (limits != null) {
+                PartialResult guard = limits.evaluate(rows, QueryLimits.estimateBytes(masked.data()),
+                    explicitTruncated(masked.data()), partial(masked.data()), partialReason(masked.data()));
+                resultData = markGuard(masked.data(), guard);
+                truncated = truncated || guard.truncated();
+                status = guard.partial() ? "partial" : (guard.truncated() ? "truncated" : "ok");
+            }
+            audit(context, toolName, toolCallId, safeArgs, rows, status, begin, null);
+            return new ToolResult(toolName, status, resultData, rows, truncated,
                 toolCallId, elapsedMs(begin), masked.fields());
         } catch (RuntimeException e) {
             if (e instanceof ScopeViolationException || e instanceof ScopeInjector.ScopeNotEnforceableException) {
@@ -207,6 +220,42 @@ public class ToolGateway {
         return false;
     }
 
+    private static boolean partial(Object data) {
+        return data instanceof Map<?, ?> body && Boolean.TRUE.equals(body.get("partial"));
+    }
+
+    /**
+     * has_more 只表示还有下一页，不等于被截断；护栏只把显式 truncated 当作来源截断。
+     */
+    private static boolean explicitTruncated(Object data) {
+        return data instanceof Map<?, ?> body && Boolean.TRUE.equals(body.get("truncated"));
+    }
+
+    private static String partialReason(Object data) {
+        if (data instanceof Map<?, ?> body && body.get("partial_reason") instanceof String reason) {
+            return reason;
+        }
+        return "";
+    }
+
+    /**
+     * 只在截断或部分失败时补充护栏标记，保持正常工具响应结构不变。
+     */
+    private static Object markGuard(Object data, PartialResult guard) {
+        if (guard.completeResult() || !(data instanceof Map<?, ?> body)) {
+            return data;
+        }
+        Map<String, Object> marked = new LinkedHashMap<>();
+        body.forEach((key, value) -> marked.put(String.valueOf(key), value));
+        marked.put("truncated", guard.truncated());
+        marked.put("partial", guard.partial());
+        marked.put("partial_bytes", guard.bytes());
+        if (!guard.reason().isEmpty()) {
+            marked.put("guard_reason", guard.reason());
+        }
+        return marked;
+    }
+
     private static long elapsedMs(long begin) {
         return (System.nanoTime() - begin) / 1_000_000;
     }
@@ -231,6 +280,9 @@ public class ToolGateway {
         }
         if (error instanceof QueryLimits.LimitExceededException) {
             return "rate_limited";
+        }
+        if (error instanceof QueryLimits.ToolTimeoutException) {
+            return "tool_timeout";
         }
         if (error instanceof BosConnector.BosAuthException) {
             return "erp_auth_failed";

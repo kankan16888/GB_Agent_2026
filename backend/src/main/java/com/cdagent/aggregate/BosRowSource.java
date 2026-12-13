@@ -32,6 +32,7 @@ public final class BosRowSource implements ErpRowSource {
         List<Map<String, Object>> rows = new ArrayList<>();
         boolean truncated = false;
         boolean partial = false;
+        String reason = "";
         int offset = 0;
         int pageSize = Math.min(request.pageSize(), MAX_PAGE_SIZE);
 
@@ -44,7 +45,10 @@ public final class BosRowSource implements ErpRowSource {
 
             ToolGateway.ToolResult result = gateway.invoke(request.context(), "erp.query", args);
             if (!"ok".equals(result.status())) {
-                partial = partial || !"empty_scope".equals(result.status());
+                if (!"empty_scope".equals(result.status())) {
+                    partial = true;
+                    reason = "tool_status:" + result.status();
+                }
                 break;
             }
 
@@ -57,7 +61,11 @@ public final class BosRowSource implements ErpRowSource {
                     rows.add(copy);
                 }
             }
-            partial = partial || Boolean.TRUE.equals(data.get("partial"));
+            if (Boolean.TRUE.equals(data.get("partial"))) {
+                partial = true;
+                reason = data.get("partial_reason") instanceof String text && !text.isBlank()
+                    ? text : "tool_partial";
+            }
 
             boolean hasMore = Boolean.TRUE.equals(data.get("has_more"));
             offset += pageRows.size();
@@ -66,14 +74,16 @@ public final class BosRowSource implements ErpRowSource {
             }
             if (pageRows.isEmpty()) {
                 truncated = true;
+                reason = "empty_page_with_more";
                 break;
             }
             if (offset >= MAX_ROWS) {
                 truncated = true;
+                reason = "row_limit_exceeded";
                 break;
             }
         }
 
-        return new RowBatch(rows, truncated, partial, OffsetDateTime.now());
+        return new RowBatch(rows, truncated, partial, OffsetDateTime.now(), reason);
     }
 }

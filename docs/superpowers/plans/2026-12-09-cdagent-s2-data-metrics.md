@@ -65,6 +65,8 @@ S2-T6 已实现：`aggregate/` 固定流水线（规范化 → 日期/范围二�
 
 S2-T7 已实现：`reconcile/` 三级对账（L1 总量、L2 门店×品类×日期、L3 单据抽样），平台值统一经 `AggregationEngine` 重算；夹具全通过（L1 2 项 / L2 10 项 / L3 10 项），注入 1 行金额差异后 L1 失败并在 L2、L3 定位到 `A02/C02/2026-12-04` 与单据 `R005`；报告输出 JSON + Markdown，差异含基准值、平台值、差额与待填说明。后端全量 127 个测试通过。真实客户 ERP 报表未提供，报告与证据明确标注 `BLOCKED: customer baseline missing`。
 
+S2-T8 已实现：`guard/` 单实例护栏——单页 100 行、单查询 20 万行 / 100MB、工具 60s、单轮 10m、租户并发 10、用户并发 2；超行数/字节返回截断标记与原因，并发超限返回 429 + `Retry-After`，超时抛可转异步异常；`ToolGateway`、`BosConnector`、`AggregationEngine` 已接入，部分失败保留已取行且原因必填。定向 11 个测试与后端全量 137 个测试通过。分布式限流、异步任务中心与轮次级超时执行属 S5，本阶段只保留配置并如实标注。
+
 ---
 
 ## 0. 开工前待确认的决定
@@ -90,7 +92,7 @@ S2-T7 已实现：`reconcile/` 三级对账（L1 总量、L2 门店×品类×日
 | S2-T5 | 指标字典 + 版本 + 8 个核心指标 | S1 | `metric/`、`V7__metrics.sql` | `t5-*.txt` | PASS（8 个暂定口径；owner 待定、未对账） |
 | S2-T6 | 本地汇总引擎（规范化/范围过滤/口径过滤/分组/校验） | T4、T5 | `aggregate/` | `t6-*.txt` | PASS（夹具与 20 万行基准；真实 Bos 汇总 BLOCKED） |
 | S2-T7 | 三级对账 + 对账报告 | T6 | `reconcile/` | `t7-*.txt`、对账报告 | PASS（夹具 L1/L2/L3；真实客户基准 BLOCKED） |
-| S2-T8 | 护栏（行数/字节/超时/并发/部分成功标记） | T4、T6 | `guard/`、配置项 | `t8-*.txt` | 未开始 |
+| S2-T8 | 护栏（行数/字节/超时/并发/部分成功标记） | T4、T6 | `guard/`、配置项 | `t8-*.txt` | PASS（单实例内存限流；分布式限流与异步执行 S5） |
 | S2-T9 | 出口验收与签字 | T1–T8 | `S2-验收报告.md`、签字页 | `acceptance.md` | 未开始 |
 
 ---
@@ -549,21 +551,21 @@ git commit -m "s2: add three level reconciliation report"
 - 并发：按租户/用户信号量；超限返回 429，附 `Retry-After`。
 - 部分失败：分页中途失败时保留已取行，`partial=true`，错误原因必填。
 
-- [ ] **Step 1: 写失败的护栏测试**
+- [x] **Step 1: 写失败的护栏测试**
 
 断言：20 万 + 1 行触发截断标记；超过字节上限触发截断；模拟超时抛超时异常；租户第 11 个并发、用户第 3 个并发返回 429；分页第 2 页失败时结果 `partial=true` 且不标记为成功全量。
 
-- [ ] **Step 2: 运行并确认失败**
+- [x] **Step 2: 运行并确认失败**
 
 ```powershell
 mvn -q -f backend/pom.xml -Dtest=QueryLimitsTest,ConcurrencyLimiterTest test
 ```
 
-- [ ] **Step 3: 实现护栏并接入链路**
+- [x] **Step 3: 实现护栏并接入链路**
 
 测试使用小阈值覆盖（例如 `max-rows=10`）以便快速复现；生产默认值保持设计 10.2。并发限流为单实例内存实现，多实例分布式限流记入 S5，不在本阶段假装已实现。
 
-- [ ] **Step 4: 运行并确认通过**
+- [x] **Step 4: 运行并确认通过**
 
 ```powershell
 mvn -q -f backend/pom.xml -Dtest=QueryLimitsTest,ConcurrencyLimiterTest test
@@ -572,7 +574,7 @@ mvn -q -f backend/pom.xml -Dtest=AggregationBenchmarkTest test
 
 证据：`docs/s2/evidence/t8-guard.txt`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```powershell
 git add backend infra docs/s2/evidence

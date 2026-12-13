@@ -1,5 +1,7 @@
 package com.cdagent.erp.bos;
 
+import com.cdagent.guard.PartialResult;
+import com.cdagent.guard.QueryLimits;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -42,11 +44,18 @@ public final class BosConnector {
     private final int timeoutMs;
     private final List<String> allowedHosts;
     private final BosRateLimiter rateLimiter;
+    private final QueryLimits limits;
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public BosConnector(String baseUrl, String appkey, String appSecret, String envelope,
                         int pageSize, Duration timeout, int rateLimitPerMinute, List<String> allowedHosts) {
+        this(baseUrl, appkey, appSecret, envelope, pageSize, timeout, rateLimitPerMinute, allowedHosts, null);
+    }
+
+    public BosConnector(String baseUrl, String appkey, String appSecret, String envelope,
+                        int pageSize, Duration timeout, int rateLimitPerMinute, List<String> allowedHosts,
+                        QueryLimits limits) {
         this.baseUrl = Objects.requireNonNull(baseUrl, "baseUrl");
         this.appkey = Objects.requireNonNull(appkey, "appkey");
         this.appSecret = Objects.requireNonNull(appSecret, "appSecret");
@@ -60,6 +69,7 @@ public final class BosConnector {
         this.pageSize = pageSize;
         this.timeoutMs = (int) timeout.toMillis();
         this.allowedHosts = allowedHosts == null ? List.of() : List.copyOf(allowedHosts);
+        this.limits = limits;
         this.rateLimiter = new BosRateLimiter(rateLimitPerMinute);
         this.httpClient = HttpClient.newBuilder()
             .connectTimeout(timeout)
@@ -81,6 +91,15 @@ public final class BosConnector {
 
             if (totalRows < 0 && page.totalRows() >= 0) {
                 totalRows = page.totalRows();
+            }
+            if (limits != null) {
+                PartialResult guard = limits.evaluate(rows.size(), QueryLimits.estimateBytes(rows),
+                    false, false, "");
+                if (guard.truncated()) {
+                    List<Map<String, Object>> kept = trimToLimits(rows, guard);
+                    return new BosPageResult(kept, totalRows < 0 ? kept.size() : totalRows, pages,
+                        true, false, guard.reason());
+                }
             }
             if (page.rows().isEmpty() || page.rows().size() < pageSize) {
                 break;
@@ -108,6 +127,14 @@ public final class BosConnector {
         PageData page = fetchPage(query.params(), start, range);
         if (page.totalRows() < 0) {
             throw new BosProtocolException("Bos 响应缺少 count 字段");
+        }
+        if (limits != null) {
+            PartialResult guard = limits.evaluate(page.rows().size(), QueryLimits.estimateBytes(page.rows()),
+                false, false, "");
+            if (guard.truncated()) {
+                List<Map<String, Object>> kept = trimToLimits(page.rows(), guard);
+                return new BosPageResult(kept, page.totalRows(), 1, true, false, guard.reason());
+            }
         }
         return new BosPageResult(page.rows(), page.totalRows(), 1);
     }
@@ -310,13 +337,41 @@ public final class BosConnector {
         }
     }
 
+    /**
+     * 达到护栏上限时按行数与字节双重收敛，返回的行数必须与 truncated 标记一致。
+     */
+    private List<Map<String, Object>> trimToLimits(List<Map<String, Object>> rows, PartialResult guard) {
+        int rowCap = Math.min(guard.rowsReturned(), rows.size());
+        long bytes = 0;
+        int count = 0;
+        for (Map<String, Object> row : rows) {
+            if (count >= rowCap) {
+                break;
+            }
+            long size = QueryLimits.estimateBytes(row);
+            if (bytes + size > limits.maxBytes()) {
+                break;
+            }
+            bytes += size;
+            count++;
+        }
+        return List.copyOf(rows.subList(0, count));
+    }
+
     public record BosQuery(Map<String, Object> params) {
         public BosQuery {
             params = Map.copyOf(Objects.requireNonNull(params, "params"));
         }
     }
 
-    public record BosPageResult(List<Map<String, Object>> rows, int totalRows, int pages) {
+    /**
+     * 分页结果：truncated/partial 表示本次返回不是全量，reason 记录行数/字节/来源原因。
+     */
+    public record BosPageResult(List<Map<String, Object>> rows, int totalRows, int pages,
+                                boolean truncated, boolean partial, String reason) {
+        public BosPageResult(List<Map<String, Object>> rows, int totalRows, int pages) {
+            this(rows, totalRows, pages, false, false, "");
+        }
     }
 
     public record BosPing(boolean ok, long latencyMs, String version) {

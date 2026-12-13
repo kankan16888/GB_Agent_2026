@@ -1,5 +1,6 @@
 package com.cdagent.aggregate;
 
+import com.cdagent.guard.QueryLimits;
 import com.cdagent.metric.MetricDefinition;
 import com.cdagent.scope.ScopeContext;
 
@@ -27,6 +28,18 @@ import java.util.TreeMap;
 public final class AggregationEngine {
 
     private final RowNormalizer normalizer = new RowNormalizer();
+    private final QueryLimits limits;
+
+    public AggregationEngine() {
+        this(null);
+    }
+
+    /**
+     * 传入护栏后按行数/字节上限截断输入，并在结果中标记 truncated；null 表示不施加本地护栏。
+     */
+    public AggregationEngine(QueryLimits limits) {
+        this.limits = limits;
+    }
 
     public AggregationResult aggregate(AggregationRequest request, ErpRowSource source) {
         Objects.requireNonNull(request, "request");
@@ -49,8 +62,27 @@ public final class AggregationEngine {
         int scopeFilteredRows = 0;
         int caliberFilteredRows = 0;
         int returnRows = 0;
+        boolean guardTruncated = false;
+        String guardReason = "";
+        int processedRows = 0;
+        long processedBytes = 0;
 
         for (Map<String, Object> raw : batch.rows()) {
+            if (limits != null) {
+                long rowBytes = QueryLimits.estimateBytes(raw);
+                if (processedRows >= limits.maxRows()) {
+                    guardTruncated = true;
+                    guardReason = "row_limit_exceeded";
+                    break;
+                }
+                if (processedBytes + rowBytes > limits.maxBytes()) {
+                    guardTruncated = true;
+                    guardReason = "byte_limit_exceeded";
+                    break;
+                }
+                processedBytes += rowBytes;
+            }
+            processedRows++;
             RowNormalizer.Outcome outcome = normalizer.normalize(raw);
             if (!outcome.valid()) {
                 invalidRows++;
@@ -106,13 +138,17 @@ public final class AggregationEngine {
         if (batch.truncated()) {
             warnings.add("来源结果被截断，汇总非全量");
         }
+        if (guardTruncated) {
+            warnings.add("达到护栏上限（" + guardReason + "），仅处理前 " + processedRows + " 行，汇总非全量");
+        }
         if (batch.partial()) {
-            warnings.add("来源存在部分失败，汇总不完整");
+            warnings.add("来源存在部分失败（" + batch.reason() + "），汇总不完整");
         }
         if (includedRows == 0) {
             warnings.add("无符合范围与口径的明细");
         }
 
+        boolean truncated = batch.truncated() || guardTruncated;
         long durationMs = (System.nanoTime() - begin) / 1_000_000;
         return new AggregationResult(
             request.table(),
@@ -128,7 +164,7 @@ public final class AggregationEngine {
             request.metricVersion(),
             batch.dataTime(),
             snapshot(scope),
-            batch.truncated(),
+            truncated,
             batch.partial(),
             warnings,
             durationMs);

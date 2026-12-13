@@ -9,6 +9,7 @@ import com.cdagent.dictionary.UnknownFieldException;
 import com.cdagent.erp.ErpConnectionRepository;
 import com.cdagent.erp.SecretCipher;
 import com.cdagent.erp.bos.BosConnector;
+import com.cdagent.guard.QueryLimits;
 import com.cdagent.toolgateway.ToolContext;
 import org.springframework.stereotype.Component;
 
@@ -40,15 +41,17 @@ public class ErpTools {
     private final DictionaryService dictionaryService;
     private final DimensionResolver dimensionResolver;
     private final AppProperties properties;
+    private final QueryLimits queryLimits;
 
     public ErpTools(ErpConnectionRepository connectionRepository, SecretCipher secretCipher,
                     DictionaryService dictionaryService, DimensionResolver dimensionResolver,
-                    AppProperties properties) {
+                    AppProperties properties, QueryLimits queryLimits) {
         this.connectionRepository = connectionRepository;
         this.secretCipher = secretCipher;
         this.dictionaryService = dictionaryService;
         this.dimensionResolver = dimensionResolver;
         this.properties = properties;
+        this.queryLimits = queryLimits;
     }
 
     public Map<String, ToolDefinition.ToolHandler> handlers() {
@@ -134,6 +137,11 @@ public class ErpTools {
         result.put("page_size", pageSize);
         result.put("offset", offset);
         result.put("has_more", offset + page.rows().size() < page.totalRows());
+        result.put("truncated", page.truncated());
+        if (page.partial()) {
+            result.put("partial", true);
+            result.put("partial_reason", page.reason());
+        }
         return result;
     }
 
@@ -207,7 +215,7 @@ public class ErpTools {
         }
         return new BosConnector(view.baseUrl(), view.appkey(), secret, view.envelope(), view.pageSize(),
             Duration.ofMillis(view.timeoutMs()), view.rateLimitPerMinute(),
-            properties.erp().allowedHosts());
+            properties.erp().allowedHosts(), queryLimits);
     }
 
     private static Map<String, Object> params(String table, List<String> columns, String condition) {

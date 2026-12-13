@@ -3,6 +3,7 @@ package com.cdagent.toolgateway;
 import com.cdagent.db.PostgresTestSupport;
 import com.cdagent.dictionary.DictionaryBundle;
 import com.cdagent.dictionary.DictionaryService;
+import com.cdagent.guard.PartialResult;
 import com.cdagent.guard.QueryLimits;
 import com.cdagent.testsupport.AbstractIntegrationTest;
 import com.cdagent.testsupport.AuthFixtures;
@@ -236,6 +237,7 @@ class ToolGatewayTest extends AbstractIntegrationTest {
     static class LimitConfig {
 
         @Bean
+        @org.springframework.context.annotation.Primary
         QueryLimits testQueryLimits() {
             return new QueryLimits() {
                 @Override
@@ -247,6 +249,27 @@ class ToolGatewayTest extends AbstractIntegrationTest {
 
                 @Override
                 public void release(UUID tenantId, UUID userId) {
+                }
+
+                @Override
+                public PartialResult evaluate(int rowsReturned, long bytes, boolean sourceTruncated,
+                                              boolean sourcePartial, String sourceReason) {
+                    return PartialResult.complete(rowsReturned, bytes);
+                }
+
+                @Override
+                public <T> T runWithTimeout(java.util.function.Supplier<T> call) {
+                    return call.get();
+                }
+
+                @Override
+                public int maxRows() {
+                    return com.cdagent.guard.QueryGuardProperties.DEFAULT_MAX_ROWS;
+                }
+
+                @Override
+                public long maxBytes() {
+                    return com.cdagent.guard.QueryGuardProperties.DEFAULT_MAX_BYTES;
                 }
             };
         }
