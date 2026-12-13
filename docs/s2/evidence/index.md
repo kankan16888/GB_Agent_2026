@@ -37,6 +37,7 @@
 | S2-T8 20 万行基准 | PASS | 同上 | `t8-guard.txt` | 1.8s ≤ 30s；护栏默认阈值下不截断 |
 | S2-T8 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t8-backend-full.txt` | 137 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V7 |
 | S2-T8 未验证边界 | BLOCKED | — | 本文件记录 | 轮次级超时（`turn-timeout`）已配置但 S2 无 Agent 轮次可执行；多实例分布式限流与异步执行属 S5，未实现 |
+| S2-T8 CI | PASS | `gh run watch 49068497212`（提交 `e5f088e`） | 本文件记录 | backend/frontend/dsh 三个作业 success |
 
 ## 说明
 
