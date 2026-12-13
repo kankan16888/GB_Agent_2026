@@ -1,0 +1,18 @@
+﻿
+> cdagent-frontend@0.1.0 test
+> vitest run
+
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/Administrator/Desktop/AI Dev/TraeWorkSpace/CDAgent/frontend[39m
+
+ [32m✓[39m src/__tests__/ScopeBadge.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 53[2mms[22m[39m
+ [32m✓[39m src/__tests__/App.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 5507[2mms[22m[39m
+   [33m[2m✓[22m[39m router guard[2m > [22mredirects unauthenticated users from / to /login [33m5407[2mms[22m[39m
+ [32m✓[39m src/__tests__/AdminGuard.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 5713[2mms[22m[39m
+   [33m[2m✓[22m[39m admin route guard[2m > [22mredirects unauthenticated admin access to login [33m5476[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m7 passed[39m[22m[90m (7)[39m
+[2m   Start at [22m 15:10:59
+[2m   Duration [22m 28.45s[2m (transform 965ms, setup 310ms, collect 1.86s, tests 11.27s, environment 58.08s, prepare 2.83s)[22m
+

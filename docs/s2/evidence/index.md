@@ -1,6 +1,6 @@
 # S2 证据索引
 
-日期：2026-12-09（T1）/ 2026-12-11（T2）（Asia/Shanghai）
+日期：2026-12-09（T1）/ 2026-12-11（T2）/ 2026-12-13（T9 最终回归）（Asia/Shanghai）
 分支：`feat/s1-base`（S2 从 S1 基线继续）
 
 | 编号 | 结论 | 命令 | 证据文件 | 备注 |
@@ -29,7 +29,7 @@
 | S2-T6 20 万行低内存复跑 | PASS | `mvn -B -f backend/pom.xml "-Dtest=AggregationBenchmarkTest" "-DargLine=-Xmx512m" test` | `t6-benchmark-512m.txt` | 1.7s，堆增量约 206MB；预算 30s |
 | S2-T6 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t6-backend-full.txt` | 125 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V7 |
 | S2-T6 CI | PASS | `gh run watch 48835064496`（提交 `bf31176`） | 本文件记录 | backend/frontend/dsh 三个作业 success |
-| S2-T7 三级对账 | PASS（夹具） | `mvn -q -f backend/pom.xml "-Dtest=ReconcilerTest" test` | `t7-reconcile-test.txt` | 2 个测试通过；夹具 L1 2 项 / L2 10 项 / L3 10 项全通过；注入 1 行金额差异后 L1 失败并定位到 L2 组 `A02/C02/2026-12-04`、L3 单据 `R005` |
+| S2-T7 三级对账 | PASS（夹具） | `mvn -q -f backend/pom.xml "-Dtest=ReconcilerTest" test` | `t7-reconcile-test.txt` | 2 个测试通过；夹具 3 个指标 L1 3 项 / L2 15 项 / L3 15 项全通过；注入 1 行金额差异后 L1 失败并定位到 L2 组 `A02/C02/2026-12-04`、L3 单据 `R005` |
 | S2-T7 对账报告 | PASS（夹具） | `mvn -q -f backend/pom.xml "-Dexec.mainClass=com.cdagent.reconcile.ReconcileMain" exec:java` | `t7-reconcile.txt`、`t7-reconcile-report.md` | JSON + Markdown；报告末尾明确 `BLOCKED: customer baseline missing`，未记为已对账 |
 | S2-T7 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t7-backend-full.txt` | 127 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V7 |
 | S2-T7 CI | PASS | `gh run watch 48837472435`（提交 `93854bd`） | 本文件记录 | backend/frontend/dsh 三个作业 success |
@@ -38,6 +38,12 @@
 | S2-T8 后端全量回归 | PASS | `mvn -B -f backend/pom.xml verify` | `t8-backend-full.txt` | 137 个测试通过、1 个真实字典测试按环境跳过；应用 V1–V7 |
 | S2-T8 未验证边界 | BLOCKED | — | 本文件记录 | 轮次级超时（`turn-timeout`）已配置但 S2 无 Agent 轮次可执行；多实例分布式限流与异步执行属 S5，未实现 |
 | S2-T8 CI | PASS | `gh run watch 49068497212`（提交 `e5f088e`） | 本文件记录 | backend/frontend/dsh 三个作业 success |
+| S2-T9 后端最终回归 | PASS | `mvn -B -f backend/pom.xml verify` | `final-backend.txt` | 137 个测试通过、1 个真实字典测试按环境跳过；Testcontainers 真实 PostgreSQL 16 应用 V1–V7 |
+| S2-T9 前端测试 | PASS | `npm --prefix frontend test` | `final-frontend.txt` | 3 个测试文件、7 个用例通过 |
+| S2-T9 前端构建 | PASS | `npm --prefix frontend run build` | `final-build.txt` | 构建成功；主 chunk 约 1.07MB 体积警告，不影响产物 |
+| S2-T9 DSH 测试 | PASS | `npm --prefix dsh test` | `final-dsh.txt` | 2 个冒烟用例通过 |
+| S2-T9 Compose 静态校验 | PASS | `npm --prefix infra run validate` | `final-compose.txt` | 输出 `compose ok` |
+| S2-T9 验收报告与签字页 | CONDITIONAL GO（待签字） | — | `../S2-验收报告.md`、`../S2-签字页.md` | 出口检查 7 项通过/带 BLOCKED 条件；签字页待产品与技术负责人签署；不自动进入 S3 |
 
 ## 说明
 

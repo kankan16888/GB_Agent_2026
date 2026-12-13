@@ -1,0 +1,5 @@
+﻿
+> @cdagent/infra@0.1.0 validate
+> node scripts/validate-compose.mjs
+
+compose ok
