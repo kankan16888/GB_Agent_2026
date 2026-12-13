@@ -31,8 +31,8 @@ public final class BosConnector {
     private static final int MAX_RETRIES = 2;
     private static final long RETRY_BACKOFF_MS = 100;
     private static final int MAX_PAGES = 10_000;
-    // 连接自检使用的表为待验证假设，真实环境确认后调整。
-    private static final String PING_TABLE = "C_ORDER";
+    // 真实环境已确认 M_RETAIL 可读；使用业务表而非假设的 C_ORDER。
+    private static final String PING_TABLE = "M_RETAIL";
     private static final TypeReference<Map<String, Object>> ROW_TYPE = new TypeReference<>() {
     };
 
@@ -179,7 +179,7 @@ public final class BosConnector {
     public BosPing ping() {
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("table", PING_TABLE);
-        params.put("columns", List.of("id"));
+        params.put("columns", List.of("ID"));
         params.put("start", 0);
         params.put("range", 1);
         params.put("count", false);
@@ -215,23 +215,22 @@ public final class BosConnector {
         String timestamp = BosSigner.timestamp(Instant.now());
         String sign = BosSigner.sign(appkey, timestamp, appSecret);
 
-        URI uri = URI.create(baseUrl
-            + (baseUrl.contains("?") ? "&" : "?")
-            + "sip_appkey=" + URLEncoder.encode(appkey, StandardCharsets.UTF_8)
-            + "&sip_timestamp=" + URLEncoder.encode(timestamp, StandardCharsets.UTF_8)
-            + "&sip_sign=" + sign);
-
         Object body = "v2".equals(envelope)
             ? BosEnvelope.v2(command, params)
             : BosEnvelope.v08(command, params);
 
         HttpRequest request;
         try {
-            request = HttpRequest.newBuilder(uri)
+            // 官方 SDK 与 rest.js 均使用 form-urlencoded，认证参数与 transactions 放在表单体中。
+            String transactions = objectMapper.writeValueAsString(body);
+            String form = "sip_appkey=" + encode(appkey)
+                + "&sip_timestamp=" + encode(timestamp)
+                + "&sip_sign=" + sign
+                + "&transactions=" + encode(transactions);
+            request = HttpRequest.newBuilder(URI.create(baseUrl))
                 .timeout(Duration.ofMillis(timeoutMs))
-                .header("Content-Type", "application/json; charset=utf-8")
-                .POST(HttpRequest.BodyPublishers.ofString(
-                    objectMapper.writeValueAsString(body), StandardCharsets.UTF_8))
+                .header("Content-Type", "application/x-www-form-urlencoded; charset=utf-8")
+                .POST(HttpRequest.BodyPublishers.ofString(form, StandardCharsets.UTF_8))
                 .build();
         } catch (IOException e) {
             throw new BosProtocolException("Bos 请求构建失败", e, false);
@@ -318,6 +317,10 @@ public final class BosConnector {
             return mapped;
         }
         throw new BosProtocolException("Bos 返回行格式不正确");
+    }
+
+    private static String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     private static String normalizeEnvelope(String value) {

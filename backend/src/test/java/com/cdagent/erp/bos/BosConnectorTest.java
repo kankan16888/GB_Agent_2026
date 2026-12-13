@@ -14,8 +14,6 @@ import java.util.Map;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
-import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
-import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
@@ -148,7 +146,7 @@ class BosConnectorTest {
     @Test
     void supportsV2Envelope() throws Exception {
         server.stubFor(post(urlPathEqualTo("/"))
-            .withRequestBody(matchingJsonPath("$[0].command", equalTo("Query")))
+            .withRequestBody(containing("Query"))
             .willReturn(aResponse()
                 .withStatus(200)
                 .withHeader("Content-Type", "application/json")
@@ -164,7 +162,7 @@ class BosConnectorTest {
     @Test
     void pingReturnsLatencyAndOkFlag() throws Exception {
         server.stubFor(post(urlPathEqualTo("/"))
-            .withRequestBody(containing("\"start\":0"))
+            .withRequestBody(containing("start%22%3A0"))
             .willReturn(aResponse()
                 .withStatus(200)
                 .withHeader("Content-Type", "application/json")
@@ -192,7 +190,7 @@ class BosConnectorTest {
     @Test
     void countRequestsSingleRowAndReturnsTotal() throws Exception {
         server.stubFor(post(urlPathEqualTo("/"))
-            .withRequestBody(containing("\"range\":1"))
+            .withRequestBody(containing("range%22%3A1"))
             .willReturn(aResponse()
                 .withStatus(200)
                 .withHeader("Content-Type", "application/json")
@@ -217,7 +215,7 @@ class BosConnectorTest {
 
     private void stubPage(int start, String body) {
         server.stubFor(post(urlPathEqualTo("/"))
-            .withRequestBody(containing("\"start\":" + start))
+            .withRequestBody(containing("start%22%3A" + start))
             .willReturn(aResponse()
                 .withStatus(200)
                 .withHeader("Content-Type", "application/json")

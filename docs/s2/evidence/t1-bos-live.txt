@@ -1,0 +1,39 @@
+S2-T1 真实 Bos 探针
+日期：2026-12-13（Asia/Shanghai）
+环境：客户测试环境
+主机：[bos-test-host]:2831（已脱敏）
+端点：/servlets/binserv/Rest
+网络：公网 TCP 可达，未使用 VPN / 专线 / 零信任客户端
+
+一、连通性
+- TCP 2831：可达
+- HTTP 端点：HTTP/1.1 200
+- 响应头：sip_status 存在，响应体为纯文本错误信息
+
+二、认证结果
+- sip_status：1003
+- 响应体：binduserFaild(用户绑定失败)
+- appkey：已提供，未写入证据
+- appSecret：分别以“明文口令”和“口令 MD5”两种形式尝试，均为 1003
+- 未出现 1001（签名无效）或 1009（用户认证失败）
+
+三、时间戳验证
+- 东八区时间 `yyyy-MM-dd HH:mm:ss.SSS`：返回 1003
+- UTC 时间：返回 1002 reqTimeout(请求过期)
+- 结论：服务端按东八区校验时间戳，当前时间格式与时区正确
+
+四、请求格式修正
+- 官方 SDK 与 rest.js 使用 `application/x-www-form-urlencoded`，认证参数与 `transactions` 均放在表单体
+- 连接器已由 JSON body 改为 form-urlencoded；`ping` 表改为客户确认可读的 `M_RETAIL`，列 `ID`
+- Mock 契约测试：21 个通过
+- 后端全量回归：137 个通过、1 个按环境跳过
+
+五、结论
+状态：BLOCKED
+原因：Bos 在用户绑定阶段返回 1003，尚未进入 Query 执行。
+需要：
+1. 确认 REST appkey 是否为可用的 API 用户，而不是仅 UI 登录账号；
+2. 确认该用户已绑定 client_id=37 / org_id=27，且具备 Query 权限；
+3. 提供一条客户侧可用的 curl/Postman 请求样例（密钥脱敏），或由 Bos 管理员创建专用只读 API 账号。
+
+未验证部分：真实 Query 成功响应、分页、count 语义、字段返回格式、限流与错误码。
