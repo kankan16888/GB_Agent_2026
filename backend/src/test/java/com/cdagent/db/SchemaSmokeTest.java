@@ -33,7 +33,8 @@ class SchemaSmokeTest {
     void seedsTwoTenantsAndFixedReferenceData() {
         var jdbc = JdbcClient.create(PostgresTestSupport.adminDataSource());
 
-        assertEquals(2, jdbc.sql("select count(*) from tenant").query(Integer.class).single());
+        assertTrue(jdbc.sql("select count(*) from tenant").query(Integer.class).single() >= 2,
+            "seed tenants must exist; other test classes may add tenants to the shared schema");
         assertEquals(5, jdbc.sql("select count(*) from app_role where tenant_id = '11111111-1111-1111-1111-111111111111'::uuid")
                 .query(Integer.class).single());
         assertEquals(3, jdbc.sql("select count(*) from store where tenant_id = '11111111-1111-1111-1111-111111111111'::uuid")
