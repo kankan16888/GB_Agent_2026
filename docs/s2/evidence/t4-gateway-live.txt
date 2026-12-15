@@ -1,0 +1,42 @@
+# S2-T4 完整工具网关真实 Bos 联调
+
+日期：2026-12-14（Asia/Shanghai）
+分支：`feat/s1-base`
+环境：`BOS_BASE_URL=http://[bos-host]:2831/servlets/binserv/Rest`、`BOS_APPKEY=[redacted]`、`BOS_ENVELOPE=v08`；原生 PostgreSQL 16.14 `localhost:55432`
+
+## 命令
+
+```powershell
+$env:BOS_BASE_URL='http://[bos-host]:2831/servlets/binserv/Rest'
+$env:BOS_APPKEY='[redacted]'
+$env:BOS_APPSECRET='[redacted]'
+$env:BOS_ENVELOPE='v08'
+mvn -f backend/pom.xml "-Dtest=ToolGatewayLiveBosTest" test
+```
+
+## 结果
+
+`Tests run: 3, Failures: 0, Errors: 0, Skipped: 0`；`BUILD SUCCESS`（58.8s）。
+
+测试使用独立租户 `live-bos`、用户 `live_bos`（商品专员），范围固定为门店 `318` × 品类 `3098`，避免与其他集成测试互相影响。
+
+## 覆盖链路
+
+| 场景 | 断言 | 结果 |
+|---|---|---|
+| `POST /api/tools/erp.ping` | 登录会话 → 会话租户 → 数据库 ERP 连接 → `SecretCipher` 解密 → 真实 Bos ping | 200，`status=ok`，`data.ok=true` |
+| `POST /api/tools/erp.query`（`M_RETAILITEM`） | 数据库字典字段校验 → `ScopeInjector` 注入 `M_RETAIL_ID;C_STORE_ID` / `M_PRODUCT_ID;M_DIM1_ID` → Bos 查询 → 响应 | 200，20 行；每行门店均为 `318`、品类均为 `3098`；行含 `RETAILBILLTYPE` |
+| 审计 | `audit.audit_events` 中 `tool.call` 明细含 `M_RETAILITEM` 与 `tool_call_id` | 通过 |
+| 越权品类 `999999` | 调用方过滤与会话范围冲突 | 403 `scope_violation`，`security.scope_violation` 审计计数增加 |
+
+## 发现并修复的缺陷
+
+限额执行器 `ConcurrencyLimiter.runWithTimeout` 会把工具调用切到独立线程，而 `TenantContext` 是 `ThreadLocal`，导致 `erp.ping/erp.query` 在真实网关下读取 ERP 连接时报 `No tenant in session context`（HTTP 502）。
+
+修复：`ToolGateway` 在线程池任务内重新绑定 `TenantContext`，执行后恢复原值。修复前 502，修复后 `ping` 200、`query` 200。
+
+## 未覆盖
+
+- 429 限流与超时：本测试未触发；由 `ToolGatewayTest` 的假限额实现覆盖接口行为，真实阈值仍需目标环境验证。
+- 多实例分布式配额：S5 范围，本阶段为单实例内存实现。
+- 全量分页与 20 万行性能：见 T6 证据，本次仅验证网关到 Bos 的端到端链路。

@@ -1,0 +1,41 @@
+# S2-T3/T4/T6 真实 Bos 联调
+
+日期：2026-12-14（Asia/Shanghai）
+分支：`feat/s1-base`
+环境：`BOS_BASE_URL=http://[bos-host]:2831/servlets/binserv/Rest`、`BOS_APPKEY=[redacted]`、`BOS_ENVELOPE=v08`；原生 PostgreSQL 16.14 `localhost:55432`
+
+## 命令
+
+```powershell
+$env:BOS_BASE_URL='http://[bos-host]:2831/servlets/binserv/Rest'
+$env:BOS_APPKEY='[redacted]'
+$env:BOS_APPSECRET='[redacted]'
+$env:BOS_ENVELOPE='v08'
+mvn -f backend/pom.xml "-Dtest=BosLiveIntegrationTest" test
+```
+
+## 结果
+
+`Tests run: 5, Failures: 0, Errors: 0, Skipped: 0`；`BUILD SUCCESS`（28.3s）。
+
+```text
+[live] host=[bos-host] envelope=v08
+[live] ping latency_ms=551
+[live] M_RETAIL count all=549800 store_318=24403
+[live] erp.query rows=20 invalid=0 total_rows=59748 category=3098
+[live] aggregate source_rows=500 included=495 invalid=5 caliber_filtered=0 qty=540 amount=31782.00 tag=48311.00 truncated=true
+```
+
+## 覆盖范围
+
+| 任务 | 已验证 | 未验证 |
+|---|---|---|
+| T3 只读工具 | 真实 `erp.query` 处理链：字典字段校验 → ColumnLink 过滤表达式 → Bos Query；返回行均为门店 `318`、品类 `3098`；前 20 行 `RowNormalizer` 无异常 | 数据库字典/ERP 连接的完整 Spring 链路、`erp.count/getObject/meta.*` 的真实调用 |
+| T4 工具网关 | `ScopeInjector` 对 `M_RETAILITEM` 选择 `M_RETAIL_ID;C_STORE_ID` 与 `M_PRODUCT_ID;M_DIM1_ID` 注入范围；调用方越权品类被 `ScopeViolationException` 拒绝 | 本文件仅覆盖范围注入；HTTP 网关、数据库字典、凭据解密与审计落库已由同日 `t4-gateway-live.txt` 补齐 |
+| T6 本地汇总 | 真实明细 500 行（`has_more=true`，非全量）经 `AggregationEngine` + `RowNormalizer`：纳入 495 行、异常 5 行、口径过滤 0；零售数量/金额/吊牌金额与独立重算完全一致 | 生产 `BosRowSource` 经完整网关分页拉全、20 万行真实数据性能 |
+
+## 说明
+
+- 主机、appkey、appsecret 已脱敏；证据不含完整连接串或密钥。
+- 门店过滤真实生效：`M_RETAIL` 总行数 549800，`C_STORE_ID=318` 为 24403。
+- 取样 500 行用于联调验证，结果标记 `truncated=true`，不作为全量口径。

@@ -66,10 +66,12 @@ public class ParameterValidator {
     }
 
     private static void requireRegistered(String field, Set<String> registered, String table) {
-        if (!field.matches("[A-Za-z0-9_]+")) {
+        if (!field.matches("[A-Za-z0-9_]+(?:;[A-Za-z0-9_]+)*")) {
             throw new ToolRegistry.InvalidToolArgumentsException("illegal field identifier: " + field);
         }
-        if (!registered.contains(field.toUpperCase(Locale.ROOT))) {
+        // ColumnLink 只校验首段；后续段由 Bos 关联表解析。
+        String head = field.contains(";") ? field.substring(0, field.indexOf(';')) : field;
+        if (!registered.contains(head.toUpperCase(Locale.ROOT))) {
             throw new UnknownFieldException(table, field);
         }
     }

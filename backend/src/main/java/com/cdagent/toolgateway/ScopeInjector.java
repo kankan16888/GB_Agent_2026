@@ -20,16 +20,19 @@ import java.util.Set;
  *
  * 范围 = 门店 × 品类，任一维度为空即无数据，不调用 Bos。
  * 数据表必须能同时表达门店与品类两个维度，否则拒绝（不允许静默缩小后继续）。
- * 门店/品类列名为待真实 Bos 联调确认的暂定约定，见证据 t4-gateway.txt。
+ * 明细表（如 M_RETAILITEM）没有门店/品类物理列时，使用已实测的 ColumnLink：
+ * {@code M_RETAIL_ID;C_STORE_ID} 与 {@code M_PRODUCT_ID;M_DIM1_ID}。
  */
 @Component
 public class ScopeInjector {
 
     private static final Set<String> DATA_TOOLS = Set.of("erp.query", "erp.count", "erp.getObject");
     private static final List<String> STORE_COLUMNS = List.of(
-        "C_STORE_ID", "STORE_CODE", "STOREID", "C_STORE", "SHOP_CODE", "SHOP_ID");
+        "C_STORE_ID", "STORE_CODE", "STOREID", "C_STORE", "SHOP_CODE", "SHOP_ID",
+        "M_RETAIL_ID;C_STORE_ID");
     private static final List<String> CATEGORY_COLUMNS = List.of(
-        "C_CATEGORY_ID", "C_CATE_ID", "C_CLASS_ID", "CATEGORY_CODE", "C_CATEGORY", "CATE_ID");
+        "C_CATEGORY_ID", "C_CATE_ID", "C_CLASS_ID", "CATEGORY_CODE", "C_CATEGORY", "CATE_ID",
+        "M_PRODUCT_ID;M_DIM1_ID");
 
     private final DictionaryService dictionaryService;
     private final ScopeGuard scopeGuard;
@@ -103,11 +106,14 @@ public class ScopeInjector {
     }
 
     private static String findColumn(Map<String, String> fields, List<String> candidates) {
-        return candidates.stream()
-            .filter(fields::containsKey)
-            .map(fields::get)
-            .findFirst()
-            .orElse(null);
+        for (String candidate : candidates) {
+            int separator = candidate.indexOf(';');
+            String head = separator >= 0 ? candidate.substring(0, separator) : candidate;
+            if (fields.containsKey(head.toUpperCase(Locale.ROOT))) {
+                return separator >= 0 ? candidate : fields.get(head.toUpperCase(Locale.ROOT));
+            }
+        }
+        return null;
     }
 
     private static Object value(Map<String, Object> filters, String column) {

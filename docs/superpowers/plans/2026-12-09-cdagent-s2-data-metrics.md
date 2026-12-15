@@ -69,6 +69,8 @@ S2-T8 已实现：`guard/` 单实例护栏——单页 100 行、单查询 20 �
 
 S2-T9 已完成：最终回归全部通过（后端 137 / 前端 7 + 构建 / DSH 2 / Compose `ok`）；三级对账补齐第 3 个指标（吊牌金额），夹具 L1 3 项 / L2 15 项 / L3 15 项一致。验收报告与签字页已发布，结论 `CONDITIONAL GO`；真实 Bos、客户对账、库存类指标、分布式限流与异步执行列为 BLOCKED/条件，等待产品与技术负责人签字，不自动进入 S3。
 
+2026-12-14 真实联调补充：`BosQueryExpression` 改为真实嵌套 `params` 表达式；明细取数改用真实 `M_RETAILITEM` 列 `M_RETAIL_ID;C_STORE_ID`、`M_PRODUCT_ID;M_DIM1_ID`、`M_RETAIL_ID;BILLDATE`、`M_RETAIL_ID;RETAILBILLTYPE`；`RowNormalizer` 支持 ColumnLink 后缀、中文单据类型（正常零售/零售退货）与 `是/否` 有效位；日期范围以 `yyyyMMdd~yyyyMMdd` 下推。环境变量门控的真实测试 `BosLiveIntegrationTest` 5 项通过：`ping` 551ms，`M_RETAIL` 总数 549800 / 门店 318 为 24403，`erp.query` 返回门店与品类过滤后的行，500 行真实明细汇总纳入 495 行且合计与独立重算一致。完整网关 `ToolGatewayLiveBosTest` 3 项通过：HTTP 会话 → 数据库字典 → 凭据解密 → 真实 Bos，`erp.ping`/`erp.query` 均 200，越权品类 403 且审计留痕；期间修复限额线程丢失 `TenantContext` 导致的 502。后端全量 166 项、0 失败；含真实 Bos 时仅 1 跳过（165 通过），无 Bos 时 9 跳过。
+
 ---
 
 ## 0. 开工前待确认的决定
@@ -89,10 +91,10 @@ S2-T9 已完成：最终回归全部通过（后端 137 / 前端 7 + 构建 / DS
 |---|---|---|---|---|---|
 | S2-T1 | Bos 连接器（签名/信封/分页/超时/重试/错误归一/限流/凭据加密/SSRF 白名单） | S1 | `erp/`、`V5__erp_connection.sql` | `t1-*.txt` | PASS（Mock 契约 + 真实探针；401/429 与性能未实测） |
 | S2-T2 | 表/字段字典导入、版本化、维度解析 | T1 | `dictionary/`、`V6__dictionary.sql` | `t2-*.txt` | PASS（真实字典 2105 表 / 61368 字段；5 张停用表按客户确认忽略；商品解析 BLOCKED） |
-| S2-T3 | MCP 只读工具注册表与工具集 | T1 | `mcp/`、`resources/mcp/tools.json` | `t3-*.txt` | PASS（9 个只读工具；真实 Bos 执行 BLOCKED） |
-| S2-T4 | 工具网关（身份/角色/白名单/参数/范围注入/限额/脱敏/审计） | T1、T3、S1-T5 | `toolgateway/` | `t4-*.txt` | PASS（限额接口已接，实现留 T8；真实 Bos 未联调） |
+| S2-T3 | MCP 只读工具注册表与工具集 | T1 | `mcp/`、`resources/mcp/tools.json` | `t3-*.txt` | PASS（9 个只读工具；真实 `erp.query` 处理链已联调，数据库完整链路 BLOCKED） |
+| S2-T4 | 工具网关（身份/角色/白名单/参数/范围注入/限额/脱敏/审计） | T1、T3、S1-T5 | `toolgateway/` | `t4-*.txt` | PASS（限额接口已接，实现留 T8；完整 HTTP 网关 + 数据库字典 + 凭据解密 + 审计已真实联调） |
 | S2-T5 | 指标字典 + 版本 + 8 个核心指标 | S1 | `metric/`、`V7__metrics.sql` | `t5-*.txt` | PASS（8 个暂定口径；owner 待定、未对账） |
-| S2-T6 | 本地汇总引擎（规范化/范围过滤/口径过滤/分组/校验） | T4、T5 | `aggregate/` | `t6-*.txt` | PASS（夹具与 20 万行基准；真实 Bos 汇总 BLOCKED） |
+| S2-T6 | 本地汇总引擎（规范化/范围过滤/口径过滤/分组/校验） | T4、T5 | `aggregate/` | `t6-*.txt` | PASS（夹具与 20 万行基准；真实 Bos 500 行取样汇总已联调，全量分页 BLOCKED） |
 | S2-T7 | 三级对账 + 对账报告 | T6 | `reconcile/` | `t7-*.txt`、对账报告 | PASS（夹具 L1/L2/L3；真实客户基准 BLOCKED） |
 | S2-T8 | 护栏（行数/字节/超时/并发/部分成功标记） | T4、T6 | `guard/`、配置项 | `t8-*.txt` | PASS（单实例内存限流；分布式限流与异步执行 S5） |
 | S2-T9 | 出口验收与签字 | T1–T8 | `S2-验收报告.md`、签字页 | `final-*.txt`、验收报告 | CONDITIONAL GO（报告已发布，待签字） |

@@ -15,9 +15,9 @@ public final class RowNormalizer {
 
     private static final List<String> STORE_FIELDS = List.of("C_STORE_ID", "STORE_CODE", "STORE_ID", "SHOP_CODE");
     private static final List<String> CATEGORY_FIELDS = List.of(
-        "C_CATEGORY_ID", "C_CATE_ID", "C_CLASS_ID", "CATEGORY_CODE");
+        "C_CATEGORY_ID", "C_CATE_ID", "C_CLASS_ID", "CATEGORY_CODE", "M_DIM1_ID");
     private static final List<String> DATE_FIELDS = List.of("BILLDATE", "BILL_DATE", "BUSINESS_DATE");
-    private static final List<String> TYPE_FIELDS = List.of("TYPE", "BILL_TYPE", "RETAIL_TYPE");
+    private static final List<String> TYPE_FIELDS = List.of("TYPE", "BILL_TYPE", "RETAIL_TYPE", "RETAILBILLTYPE");
     private static final List<String> QUANTITY_FIELDS = List.of("QTY", "QUANTITY");
     private static final List<String> LIST_AMOUNT_FIELDS = List.of("TOT_AMT_LIST", "TAG_AMOUNT");
     private static final List<String> ACTUAL_AMOUNT_FIELDS = List.of("TOT_AMT_ACTUAL", "NET_AMOUNT", "AMOUNT");
@@ -40,7 +40,7 @@ public final class RowNormalizer {
         if (businessDate == null) {
             return Outcome.rejected("业务日期缺失或格式非法");
         }
-        Integer type = integer(find(raw, TYPE_FIELDS));
+        Integer type = type(find(raw, TYPE_FIELDS));
         if (type == null) {
             return Outcome.rejected("单据类型缺失或非法");
         }
@@ -122,12 +122,25 @@ public final class RowNormalizer {
                 continue;
             }
             for (String name : names) {
-                if (name.equalsIgnoreCase(entry.getKey().trim())) {
+                if (matches(name, entry.getKey())) {
                     return entry.getValue();
                 }
             }
         }
         return null;
+    }
+
+    /**
+     * 真实 Bos 的关联字段以 ColumnLink 形式返回（如 {@code M_RETAIL_ID;BILLDATE}），
+     * 这里按最后一段物理列名匹配；普通字段仍按完整名匹配。
+     */
+    private static boolean matches(String name, String key) {
+        String trimmed = key.trim();
+        if (name.equalsIgnoreCase(trimmed)) {
+            return true;
+        }
+        int separator = trimmed.lastIndexOf(';');
+        return separator >= 0 && name.equalsIgnoreCase(trimmed.substring(separator + 1).trim());
     }
 
     private static String text(Object value) {
@@ -171,6 +184,26 @@ public final class RowNormalizer {
         }
     }
 
+    /**
+     * 单据类型：优先数值，其次真实 Bos 返回的中文标签。
+     * 1 = 正常零售，2 = 零售退货；其余标签（如赠品）保留为未知类型，由引擎按口径排除。
+     */
+    private static Integer type(Object value) {
+        Integer numeric = integer(value);
+        if (numeric != null) {
+            return numeric;
+        }
+        String text = text(value);
+        if (text == null) {
+            return null;
+        }
+        return switch (text) {
+            case "正常零售", "零售", "销售", "正常销售", "正常销售单" -> 1;
+            case "零售退货", "退货", "销售退货" -> 2;
+            default -> null;
+        };
+    }
+
     private static LocalDate date(Object value) {
         if (value instanceof LocalDate date) {
             return date;
@@ -203,6 +236,7 @@ public final class RowNormalizer {
             return number.intValue() == 1;
         }
         String text = value.toString().trim();
-        return "Y".equalsIgnoreCase(text) || "1".equals(text) || "TRUE".equalsIgnoreCase(text);
+        return "是".equals(text) || "Y".equalsIgnoreCase(text) || "1".equals(text)
+            || "TRUE".equalsIgnoreCase(text);
     }
 }

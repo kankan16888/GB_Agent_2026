@@ -6,6 +6,7 @@ import com.cdagent.guard.PartialResult;
 import com.cdagent.guard.QueryLimits;
 import com.cdagent.mcp.ToolRegistry;
 import com.cdagent.scope.ScopeViolationException;
+import com.cdagent.tenant.TenantContext;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
@@ -70,7 +71,7 @@ public class ToolGateway {
 
             Object data = limits == null
                 ? toolRegistry.execute(toolName, decision.args(), context)
-                : limits.runWithTimeout(() -> toolRegistry.execute(toolName, decision.args(), context));
+                : limits.runWithTimeout(() -> executeInTimeoutThread(context, toolName, decision.args()));
             boolean costAllowed = MASKED_TOOLS.contains(toolName)
                 && toolPolicy.canViewCost(context.tenantId(), context.userId());
             FieldMasker.Masked masked = fieldMasker.mask(context, toolName, decision.args(), data, costAllowed);
@@ -100,6 +101,25 @@ public class ToolGateway {
         } finally {
             if (acquired) {
                 limits.release(context.tenantId(), context.userId());
+            }
+        }
+    }
+
+    /**
+     * 限额会把工具执行切到独立线程；租户上下文是 ThreadLocal，必须在新线程内重新绑定，
+     * 否则仓储层读取连接配置会因缺少租户而失败。
+     */
+    private Object executeInTimeoutThread(ToolContext context, String toolName, Map<String, Object> args) {
+        var previousTenant = TenantContext.currentTenantId();
+        var previousUser = TenantContext.currentUserId();
+        TenantContext.set(context.tenantId(), context.userId());
+        try {
+            return toolRegistry.execute(toolName, args, context);
+        } finally {
+            if (previousTenant.isPresent() && previousUser.isPresent()) {
+                TenantContext.set(previousTenant.get(), previousUser.get());
+            } else {
+                TenantContext.clear();
             }
         }
     }

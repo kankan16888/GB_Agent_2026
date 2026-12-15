@@ -9,11 +9,11 @@ import com.cdagent.dictionary.UnknownFieldException;
 import com.cdagent.erp.ErpConnectionRepository;
 import com.cdagent.erp.SecretCipher;
 import com.cdagent.erp.bos.BosConnector;
+import com.cdagent.erp.bos.BosQueryExpression;
 import com.cdagent.guard.QueryLimits;
 import com.cdagent.toolgateway.ToolContext;
 import org.springframework.stereotype.Component;
 
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -33,7 +33,7 @@ import java.util.UUID;
 public class ErpTools {
 
     private static final int DEFAULT_PAGE_SIZE = 100;
-    private static final int MAX_IDENTIFIER_LENGTH = 64;
+    private static final int MAX_IDENTIFIER_LENGTH = 128;
     private static final String ID_FIELD = "ID";
 
     private final ErpConnectionRepository connectionRepository;
@@ -123,12 +123,13 @@ public class ErpTools {
         List<String> columns = requireColumns(args, "columns");
         validateFields(context.tenantId(), table, columns);
 
-        String condition = buildCondition(context.tenantId(), table, args.get("filters"));
+        Map<String, Object> expression = BosQueryExpression.build(
+            args.get("filters"), table, registeredFields(context.tenantId(), table));
         int pageSize = intArg(args, "page_size", DEFAULT_PAGE_SIZE);
         int offset = intArg(args, "offset", 0);
 
         BosConnector.BosPageResult page = connector()
-            .queryPage(new BosConnector.BosQuery(params(table, columns, condition)), offset, pageSize);
+            .queryPage(new BosConnector.BosQuery(params(table, columns, expression)), offset, pageSize);
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("table", table.toUpperCase(Locale.ROOT));
@@ -151,11 +152,13 @@ public class ErpTools {
         List<String> columns = args.get("columns") == null ? List.of(ID_FIELD) : requireColumns(args, "columns");
         validateFields(context.tenantId(), table, columns);
 
-        String scopeCondition = buildCondition(context.tenantId(), table, args.get("filters"));
-        String idCondition = ID_FIELD + " = " + literal("id", id);
-        String condition = scopeCondition == null ? idCondition : scopeCondition + " and " + idCondition;
+        Map<String, String> registered = registeredFields(context.tenantId(), table);
+        Map<String, Object> scopeExpression = BosQueryExpression.build(args.get("filters"), table, registered);
+        Map<String, Object> idExpression = BosQueryExpression.leaf(
+            ID_FIELD, BosQueryExpression.safeValue("id", id));
+        Map<String, Object> expression = BosQueryExpression.and(scopeExpression, idExpression);
         BosConnector.BosPageResult page = connector()
-            .queryPage(new BosConnector.BosQuery(params(table, columns, condition)), 0, 1);
+            .queryPage(new BosConnector.BosQuery(params(table, columns, expression)), 0, 1);
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("table", table.toUpperCase(Locale.ROOT));
@@ -167,8 +170,9 @@ public class ErpTools {
     private Map<String, Object> count(Map<String, Object> args, ToolContext context) {
         String table = requireString(args, "table");
         dictionaryService.fields(context.tenantId(), table);
-        String condition = buildCondition(context.tenantId(), table, args.get("filters"));
-        int count = connector().count(new BosConnector.BosQuery(params(table, List.of(ID_FIELD), condition)));
+        Map<String, Object> expression = BosQueryExpression.build(
+            args.get("filters"), table, registeredFields(context.tenantId(), table));
+        int count = connector().count(new BosConnector.BosQuery(params(table, List.of(ID_FIELD), expression)));
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("table", table.toUpperCase(Locale.ROOT));
@@ -218,12 +222,13 @@ public class ErpTools {
             properties.erp().allowedHosts(), queryLimits);
     }
 
-    private static Map<String, Object> params(String table, List<String> columns, String condition) {
+    static Map<String, Object> params(String table, List<String> columns,
+                                      Map<String, Object> expression) {
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("table", table.toUpperCase(Locale.ROOT));
         params.put("columns", columns);
-        if (condition != null) {
-            params.put("condition", condition);
+        if (expression != null) {
+            params.put("params", expression);
         }
         return params;
     }
@@ -232,43 +237,12 @@ public class ErpTools {
         Map<String, String> registered = registeredFields(tenantId, table);
         for (String field : requested) {
             requireIdentifier(field);
-            if (!registered.containsKey(field.toUpperCase(Locale.ROOT))) {
+            // ColumnLink 形如 M_RETAIL_ID;C_STORE_ID，首段必须是本表已登记字段。
+            String head = field.contains(";") ? field.substring(0, field.indexOf(';')) : field;
+            if (!registered.containsKey(head.toUpperCase(Locale.ROOT))) {
                 throw new UnknownFieldException(table, field);
             }
         }
-    }
-
-    private String buildCondition(UUID tenantId, String table, Object filtersValue) {
-        if (filtersValue == null) {
-            return null;
-        }
-        if (!(filtersValue instanceof Map<?, ?> filters) || filters.isEmpty()) {
-            return null;
-        }
-        Map<String, String> registered = registeredFields(tenantId, table);
-        List<String> clauses = new ArrayList<>();
-        for (Map.Entry<?, ?> entry : filters.entrySet()) {
-            String field = String.valueOf(entry.getKey());
-            requireIdentifier(field);
-            String actual = registered.get(field.toUpperCase(Locale.ROOT));
-            if (actual == null) {
-                throw new UnknownFieldException(table, field);
-            }
-            Object value = entry.getValue();
-            if (value instanceof List<?> values) {
-                if (values.isEmpty()) {
-                    throw new ToolRegistry.InvalidToolArgumentsException("filter " + field + " must not be empty");
-                }
-                List<String> rendered = new ArrayList<>();
-                for (Object item : values) {
-                    rendered.add(literal(field, item));
-                }
-                clauses.add(actual + " in (" + String.join(", ", rendered) + ")");
-            } else {
-                clauses.add(actual + " = " + literal(field, value));
-            }
-        }
-        return String.join(" and ", clauses);
     }
 
     private Map<String, String> registeredFields(UUID tenantId, String table) {
@@ -279,23 +253,9 @@ public class ErpTools {
         return byUpper;
     }
 
-    private static String literal(String field, Object value) {
-        if (value instanceof String text) {
-            return "'" + text.replace("'", "''") + "'";
-        }
-        if (value instanceof Number number) {
-            return new BigDecimal(number.toString()).toPlainString();
-        }
-        if (value instanceof Boolean flag) {
-            return flag ? "true" : "false";
-        }
-        throw new ToolRegistry.InvalidToolArgumentsException(
-            "filter " + field + " must be a string, number or boolean");
-    }
-
     private static void requireIdentifier(String field) {
         if (field == null || field.isBlank() || field.length() > MAX_IDENTIFIER_LENGTH
-            || !field.matches("[A-Za-z0-9_]+")) {
+            || !field.matches("[A-Za-z0-9_]+(?:;[A-Za-z0-9_]+)*")) {
             throw new ToolRegistry.InvalidToolArgumentsException("illegal field identifier: " + field);
         }
     }
