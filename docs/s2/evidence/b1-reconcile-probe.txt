@@ -1,0 +1,82 @@
+﻿STORE_TOTAL=48 ZNB02_ID=347
+DIMS=3101->def4,3166->def4,3167->def4,3485->def4,3510->def4,3511->def4
+DIMDEF 4 nameHashCode=739380
+DATE_FILTER=20261212 dayTotal=895 elapsedMs=46
+HEADER_DAY_ROWS=894 STORE_ROWS=22 dateFilter=20261212
+BILL 2193771:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+BILL 2193936:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+BILL 2193939:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+BILL 2193980:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+BILL 2193994:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+BILL 2194000:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+BILL 2194164:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+BILL 2194166:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+BILL 2194169:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+BILL 2194173:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+BILL 2194185:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+BILL 2194196:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+BILL 2194200:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+BILL 2194339:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+BILL 2194349:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+BILL 2194403:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+BILL 2194408:BT=��������,ST=,STATUS=�ύ,ACTIVE=��
+ITEM_COUNT=51
+LINE bill=ZNB02P12612120947450002 type=NORMAL(��������) qty=1 amt=80 tag=89 dim4=3101 product=358717
+LINE bill=ZNB02P12612120948210003 type=NORMAL(��������) qty=1 amt=49 tag=49 dim4=3511 product=357519
+LINE bill=ZNB02P12612121249250004 type=NORMAL(��������) qty=1 amt=35 tag=69 dim4=3166 product=243917
+LINE bill=ZNB02P12612121249250004 type=NORMAL(��������) qty=1 amt=35 tag=69 dim4=3166 product=243925
+LINE bill=ZNB02P12612121250180005 type=NORMAL(��������) qty=1 amt=69 tag=89 dim4=3166 product=358416
+LINE bill=ZNB02P12612121250180005 type=NORMAL(��������) qty=1 amt=310 tag=399 dim4=3101 product=357339
+LINE bill=ZNB02P12612121250180005 type=NORMAL(��������) qty=1 amt=59 tag=59 dim4=3101 product=359419
+LINE bill=ZNB02P12612121337490006 type=NORMAL(��������) qty=1 amt=75 tag=119 dim4=3101 product=241150
+LINE bill=ZNB02P12612121337490006 type=NORMAL(��������) qty=1 amt=89 tag=89 dim4=3166 product=359539
+LINE bill=ZNB02P12612121337490006 type=RETURN(�˻�) qty=-1 amt=-50 tag=-109 dim4=3101 product=358516
+LINE bill=ZNB02P12612121337490006 type=RETURN(�˻�) qty=-1 amt=-89 tag=-89 dim4=3166 product=359539
+LINE bill=ZNB02P12612121349090007 type=NORMAL(��������) qty=1 amt=50 tag=99 dim4=3166 product=244003
+LINE bill=ZNB02P12612121349090007 type=NORMAL(��������) qty=1 amt=80 tag=89 dim4=3166 product=358471
+LINE bill=ZNB02P12612121459420010 type=NORMAL(��������) qty=1 amt=134 tag=149 dim4=3166 product=358507
+LINE bill=ZNB02P12612121459420010 type=NORMAL(��������) qty=1 amt=115 tag=129 dim4=3166 product=359536
+LINE bill=ZNB02P12612121459420010 type=NORMAL(��������) qty=1 amt=215 tag=239 dim4=3101 product=359673
+LINE bill=ZNB02P12612121459420010 type=GIFT(��Ʒ) qty=1 amt=0 tag=29 dim4=3485 product=359832
+LINE bill=ZNB02P12612121459420010 type=NORMAL(��������) qty=1 amt=107 tag=119 dim4=3166 product=359531
+LINE bill=ZNB02P12612121513210011 type=NORMAL(��������) qty=1 amt=50 tag=119 dim4=3167 product=358922
+LINE bill=ZNB02P12612121513210011 type=NORMAL(��������) qty=1 amt=185 tag=439 dim4=3101 product=357359
+LINE bill=ZNB02P12612121513210011 type=GIFT(��Ʒ) qty=1 amt=0 tag=29 dim4=3485 product=356277
+LINE bill=ZNB02P12612121513210011 type=GIFT(��Ʒ) qty=1 amt=0 tag=6 dim4=3510 product=358411
+LINE bill=ZNB02P12612121544130013 type=RETURN(�˻�) qty=-1 amt=-50 tag=-119 dim4=3167 product=358922
+LINE bill=ZNB02P12612121544130013 type=RETURN(�˻�) qty=-1 amt=-185 tag=-439 dim4=3101 product=357359
+LINE bill=ZNB02P12612121544130013 type=RETURN(�˻�) qty=-1 amt=0 tag=-29 dim4=3485 product=356277
+LINE bill=ZNB02P12612121544130013 type=RETURN(�˻�) qty=-1 amt=0 tag=-6 dim4=3510 product=358411
+LINE bill=ZNB02P12612121546060014 type=NORMAL(��������) qty=1 amt=56 tag=119 dim4=3167 product=358922
+LINE bill=ZNB02P12612121546060014 type=NORMAL(��������) qty=1 amt=252 tag=439 dim4=3101 product=357359
+LINE bill=ZNB02P12612121546060014 type=GIFT(��Ʒ) qty=1 amt=0 tag=6 dim4=3510 product=358411
+LINE bill=ZNB02P12612121546060014 type=GIFT(��Ʒ) qty=1 amt=0 tag=39 dim4=3485 product=355267
+LINE bill=ZNB02P12612121548150015 type=NORMAL(��������) qty=1 amt=79 tag=89 dim4=3101 product=357925
+LINE bill=ZNB02P12612121548150015 type=NORMAL(��������) qty=1 amt=71 tag=79 dim4=3166 product=359383
+LINE bill=ZNB02P12612121548150015 type=NORMAL(��������) qty=1 amt=410 tag=459 dim4=3101 product=357357
+LINE bill=ZNB02P12612121548150015 type=GIFT(��Ʒ) qty=1 amt=0 tag=6 dim4=3510 product=352918
+LINE bill=ZNB02P12612121548150015 type=GIFT(��Ʒ) qty=1 amt=0 tag=6 dim4=3510 product=352918
+LINE bill=ZNB02P12612121556410016 type=RETURN(�˻�) qty=-1 amt=-56 tag=-119 dim4=3167 product=358922
+LINE bill=ZNB02P12612121556410016 type=RETURN(�˻�) qty=-1 amt=-252 tag=-439 dim4=3101 product=357359
+LINE bill=ZNB02P12612121556410016 type=RETURN(�˻�) qty=-1 amt=0 tag=-6 dim4=3510 product=358411
+LINE bill=ZNB02P12612121556410016 type=RETURN(�˻�) qty=-1 amt=0 tag=-39 dim4=3485 product=355267
+LINE bill=ZNB02P12612121602230017 type=NORMAL(��������) qty=1 amt=54 tag=119 dim4=3167 product=358922
+LINE bill=ZNB02P12612121602230017 type=NORMAL(��������) qty=1 amt=225 tag=439 dim4=3101 product=357359
+LINE bill=ZNB02P12612121602230017 type=NORMAL(��������) qty=1 amt=0 tag=39 dim4=3485 product=355267
+LINE bill=ZNB02P12612121602230017 type=GIFT(��Ʒ) qty=1 amt=0 tag=6 dim4=3510 product=358411
+LINE bill=ZNB02P12612121722030018 type=NORMAL(��������) qty=1 amt=127 tag=639 dim4=3101 product=241475
+LINE bill=ZNB02P12612121722030018 type=NORMAL(��������) qty=1 amt=128 tag=639 dim4=3101 product=241480
+LINE bill=ZNB02P12612121722030018 type=NORMAL(��������) qty=1 amt=102 tag=159 dim4=3166 product=359578
+LINE bill=ZNB02P12612121725350019 type=NORMAL(��������) qty=1 amt=215 tag=239 dim4=3101 product=359386
+LINE bill=ZNB02P12612121725350019 type=NORMAL(��������) qty=1 amt=98 tag=109 dim4=3167 product=359930
+LINE bill=ZNB02P12612121732110020 type=NORMAL(��������) qty=1 amt=107 tag=119 dim4=3101 product=359686
+LINE bill=ZNB02P12612121811030021 type=NORMAL(��������) qty=1 amt=134 tag=149 dim4=3166 product=358854
+LINE bill=ZNB02P12612121811030021 type=NORMAL(��������) qty=1 amt=71 tag=79 dim4=3166 product=359383
+SUB M_DIM4=3101 qty=11 amount=1980 tag=3419 discount=0.5791 billDenom=11
+SUB M_DIM4=3166 qty=12 amount=1003 tag=1278 discount=0.7848 billDenom=8
+SUB M_DIM4=3167 qty=2 amount=152 tag=228 discount=0.6667 billDenom=4
+SUB M_DIM4=3485 qty=-1 amount=0 tag=-29 discount=0.0000 billDenom=1
+SUB M_DIM4=3510 qty=-2 amount=0 tag=-12 discount=0.0000 billDenom=0
+SUB M_DIM4=3511 qty=1 amount=49 tag=49 discount=1.0000 billDenom=1
+TOTAL qty=23 amount=3184 tag=4933 discount=0.6454 avgTicket=212.27 billsNormal=15 billsAll=17 giftSkipped=8
+TYPES=��������,��Ʒ,�˻� ITEM_ACTIVE=

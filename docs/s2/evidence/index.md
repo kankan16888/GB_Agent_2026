@@ -45,12 +45,18 @@
 | S2-T9 DSH 测试 | PASS | `npm --prefix dsh test` | `final-dsh.txt` | 2 个冒烟用例通过 |
 | S2-T9 Compose 静态校验 | PASS | `npm --prefix infra run validate` | `final-compose.txt` | 输出 `compose ok` |
 | S2-T9 验收报告与签字页 | CONDITIONAL GO（待签字） | — | `../S2-验收报告.md`、`../S2-签字页.md` | 出口检查 7 项通过/带 BLOCKED 条件；签字页待产品与技术负责人签署；不自动进入 S3 |
+| S2-B1 基准对账（2026-12-15，两轮，已关闭：零售 5 指标） | PASS（零售 5 指标；库存 3 项仍待 B2） | 真实 Bos 只读复算：`mvn exec:java` 临时探针（用后已删） | `../B1/B1-对账报告.md`、`b1-reconcile-probe.txt` | 第一轮发现吊牌 +127（100% 归因 8 条赠品行，客户报表口径与签字确认单不一致）；owner GB 按方案 B 修正基准报表（L1 吊牌 4933、玩具 -29、日常装备 -12），第二轮复核 L1/L2/L3 全部零差异；L1 折扣率展示值按签字公式修正为 0.65（§9/§10）；维度落实：小类=`M_DIM4`、门店业务编码经 `C_V_RESTORE` 解析；`M_RETAIL` 双条件 AND 过滤超时，单条件日期 47ms 可用 |
 | S2-T9 CI | PASS | `gh run watch 49081396720`（提交 `11b5873`） | 本文件记录 | 首次 `e29c78d` 因 `SchemaSmokeTest` 租户计数顺序依赖失败；改为断言种子租户存在后重跑，backend/frontend/dsh 三作业 success |
+| S2-T3 真实 Bos `erp.query` 处理链（2026-12-14） | PASS | `mvn -f backend/pom.xml "-Dtest=BosLiveIntegrationTest" test` | `t3-t4-t6-bos-live.txt` | 环境变量门控；真实返回门店 `318`、品类 `3098` 的行；前 20 行规范化 `invalid=0`；`M_RETAIL` 总数 549800 / 门店 318 为 24403 |
+| S2-T4 完整工具网关 + 真实 Bos（2026-12-14） | PASS | `mvn -f backend/pom.xml "-Dtest=ToolGatewayLiveBosTest" test` | `t4-gateway-live.txt` | HTTP 会话 → 数据库字典 → 凭据解密 → 真实 Bos：`erp.ping` 200、`erp.query` 返回 20 行且全部为门店 `318`/品类 `3098`；审计含表名与 `tool_call_id`；越权品类 403 并留痕 3 项通过 |
+| S2-T6 真实 Bos 明细汇总 | PASS（500 行取样） | 同上 | `t3-t4-t6-bos-live.txt` | 纳入 495 行、异常 5 行；零售数量 540、金额 31782.00、吊牌 48311.00 与独立重算一致；`has_more=true`，非全量 |
+| S2 后端全量回归（2026-12-14） | PASS | 无 Bos：`mvn -B -f backend/pom.xml verify`；含 Bos：`mvn -B -f backend/pom.xml verify` + 真实环境变量 | `t4-gateway-live-backend-full.txt`、`t4-gateway-live-full-suite.txt` | 共 166 项、0 失败；无 Bos 时 9 跳过，含 Bos 时仅 1 跳过（真实字典），真实处理链 5 项、完整网关 3 项与线程上下文回归 1 项均通过；原生 PostgreSQL 16.14 应用 V1–V7 |
 
 ## 说明
 
 - “PASS（mock）”只表示 WireMock 契约与本地逻辑通过，不代表真实 Bos 已连通；真实环境结论以 `t1-bos-probe.txt` 与 `t1-bos-live.txt` 为准。
-- 2026-12-13 真实探针已通过：`ping` 成功，三张零售表可读，1000 行分页与 `count` 语义已验证；T1 真实环境由 `BLOCKED` 改为 `PASS`。工具网关、汇总与对账的真实联调仍待执行。
+- 2026-12-13 真实探针已通过：`ping` 成功，三张零售表可读，1000 行分页与 `count` 语义已验证；T1 真实环境由 `BLOCKED` 改为 `PASS`。
+- 2026-12-14 完成 T3/T4/T6 真实联调：`erp.query` 处理链、ColumnLink 范围注入与 500 行真实明细汇总均通过；随后补齐 T4 完整网关（HTTP + 数据库字典 + 凭据解密 + 审计）3 项测试通过，并修复限额线程丢失租户上下文导致的 502，见 `t4-gateway-live.txt`。
 - 证据不含真实密钥、完整签名或连接串；测试配置中的口令均为测试专用占位。
 - 真实字典只存放在 Git 工作区之外的受控目录；`RealDictionaryImportTest` 通过本机环境变量 `CDAGENT_DICTIONARY_FILE` 指向该文件，未把字典内容提交进仓库。CI 无该文件时该测试跳过。
 - 5 张表（25856、18127、19762、20883、16162）详情页返回 HTTP 500“异常 null”。客户已确认这些表在 ERP 内停用，按停用表忽略；`failedTableCount=5` 保留为导入事实，不再作为 BLOCKED 或待办。
