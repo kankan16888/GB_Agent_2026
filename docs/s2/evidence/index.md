@@ -55,6 +55,7 @@
 | S2-B2 库存指标真实对账（2026-12-16，含金额） | PASS | `mvn -B -f backend/pom.xml "-Dtest=InventoryReconcileLiveTest" test` | `b2-reconcile.txt`、`../B2/B2-对账报告.md` | 快照 4125 行、流水 1421 行（507 行 CHANGEDATE≠BILLDATE）；经销商 72 成本 3184 行（PERCOST 1391 商品 + PRECOST 兜底 352，无缺失）；12-15 数量 L1 9741 vs 9736（+5 全部归因为基准导出后补录的 5 笔销售入库单，剔除后 L1 与 10 大类 L2 零差异）；12-15 金额含补录 227619.18、剔除后 227273.68=基准（逐条码行保留 2 位后汇总，10 大类零差异）；12 月售罄率 6/6 一致；11-30 基准 owner 已确认以平台反算值为准；差异接受 owner 已确认；修复 BosConnector 0 基分页并补 orderby ID |
 | S2-B2 库存单测与 BosConnector 分页修复（2026-12-16） | PASS | `mvn -B -f backend/pom.xml "-Dtest=InventoryBackCalculatorTest,InventoryMetricCalculatorTest,BosConnectorTest" test` | 本文件记录 | 库存反算/指标/金额 20 项 + BosConnector 桩按 0 基更新通过 |
 | S2-B2 后端全量回归（2026-12-16，原生 PostgreSQL 16） | PASS | `mvn -B -f backend/pom.xml verify`（未设 BOS_* 环境变量） | `b2-backend-full.txt` | 187 项、0 失败、0 错误、10 跳过（env 门控真实联调/字典）；BUILD SUCCESS |
+| S2-B2 库存对账验收总结（2026-12-17） | PASS（建议验收通过；待签字） | 汇总既有真实对账、归因与回归证据 | `../B2/B2-验收总结报告.md` | 3 指标均 PASS：12-15 数量/金额剔除补录后 L1 + 10 大类 L2 零差异、12 月售罄率 6/6、11-30 按 owner 确认基准；遗留 BK3/整月售罄率/在线链路接入为非阻断项 |
 
 ## 说明
 
