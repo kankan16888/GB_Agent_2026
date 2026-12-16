@@ -52,9 +52,9 @@
 | S2-T4 完整工具网关 + 真实 Bos（2026-12-14） | PASS | `mvn -f backend/pom.xml "-Dtest=ToolGatewayLiveBosTest" test` | `t4-gateway-live.txt` | HTTP 会话 → 数据库字典 → 凭据解密 → 真实 Bos：`erp.ping` 200、`erp.query` 返回 20 行且全部为门店 `318`/品类 `3098`；审计含表名与 `tool_call_id`；越权品类 403 并留痕 3 项通过 |
 | S2-T6 真实 Bos 明细汇总 | PASS（500 行取样） | 同上 | `t3-t4-t6-bos-live.txt` | 纳入 495 行、异常 5 行；零售数量 540、金额 31782.00、吊牌 48311.00 与独立重算一致；`has_more=true`，非全量 |
 | S2 后端全量回归（2026-12-14） | PASS | 无 Bos：`mvn -B -f backend/pom.xml verify`；含 Bos：`mvn -B -f backend/pom.xml verify` + 真实环境变量 | `t4-gateway-live-backend-full.txt`、`t4-gateway-live-full-suite.txt` | 共 166 项、0 失败；无 Bos 时 9 跳过，含 Bos 时仅 1 跳过（真实字典），真实处理链 5 项、完整网关 3 项与线程上下文回归 1 项均通过；原生 PostgreSQL 16.14 应用 V1–V7 |
-| S2-B2 库存指标真实对账（2026-12-16） | PASS（12-15 数量/售罄率经归因零差异）/ BLOCKED（11 月基准确认、金额 BK1） | `mvn -B -f backend/pom.xml "-Dtest=InventoryReconcileLiveTest" test` | `b2-reconcile.txt`、`../B2/B2-对账报告.md` | 快照 4125 行、流水 1421 行（507 行 CHANGEDATE≠BILLDATE）；12-15 L1 9741 vs 9736（+5 全部归因为基准导出后补录的 5 笔销售入库单，剔除后 L1 与 10 大类 L2 零差异）；12 月售罄率 6/6 一致；11-30 基准=Dec+Dec 净零售推算值而非流水反算（-804，待 owner 确认）；金额 BK1 BLOCKED；修复 BosConnector start 0 基偏移并补 orderby ID 分页稳定性 |
-| S2-B2 库存单测与 BosConnector 分页修复（2026-12-16） | PASS | `mvn -B -f backend/pom.xml "-Dtest=InventoryBackCalculatorTest,InventoryMetricCalculatorTest,BosConnectorTest" test` | 本文件记录 | 库存反算/指标 13 项 + BosConnector 桩按 0 基更新通过 |
-| S2-B2 后端全量回归（2026-12-16，原生 PostgreSQL 16） | PASS | `mvn -B -f backend/pom.xml verify`（未设 BOS_* 环境变量） | `b2-backend-full.txt` | 182 项、0 失败、0 错误、10 跳过（env 门控真实联调/字典）；BUILD SUCCESS |
+| S2-B2 库存指标真实对账（2026-12-16，含金额） | PASS | `mvn -B -f backend/pom.xml "-Dtest=InventoryReconcileLiveTest" test` | `b2-reconcile.txt`、`../B2/B2-对账报告.md` | 快照 4125 行、流水 1421 行（507 行 CHANGEDATE≠BILLDATE）；经销商 72 成本 3184 行（PERCOST 1391 商品 + PRECOST 兜底 352，无缺失）；12-15 数量 L1 9741 vs 9736（+5 全部归因为基准导出后补录的 5 笔销售入库单，剔除后 L1 与 10 大类 L2 零差异）；12-15 金额含补录 227619.18、剔除后 227273.68=基准（逐条码行保留 2 位后汇总，10 大类零差异）；12 月售罄率 6/6 一致；11-30 基准 owner 已确认以平台反算值为准；差异接受 owner 已确认；修复 BosConnector 0 基分页并补 orderby ID |
+| S2-B2 库存单测与 BosConnector 分页修复（2026-12-16） | PASS | `mvn -B -f backend/pom.xml "-Dtest=InventoryBackCalculatorTest,InventoryMetricCalculatorTest,BosConnectorTest" test` | 本文件记录 | 库存反算/指标/金额 20 项 + BosConnector 桩按 0 基更新通过 |
+| S2-B2 后端全量回归（2026-12-16，原生 PostgreSQL 16） | PASS | `mvn -B -f backend/pom.xml verify`（未设 BOS_* 环境变量） | `b2-backend-full.txt` | 187 项、0 失败、0 错误、10 跳过（env 门控真实联调/字典）；BUILD SUCCESS |
 
 ## 说明
 
