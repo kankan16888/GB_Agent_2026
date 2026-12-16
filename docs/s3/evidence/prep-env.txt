@@ -1,0 +1,42 @@
+CDAgent S3 阶段准备检查
+日期：2026-12-17（Asia/Shanghai）
+分支：feat/s1-base
+最新提交：a45bfd9 docs: S2 验收签字完成（GB，2026-12-17，PASS 生效）
+
+[工具链]
+git: git version 2.56.1.windows.2
+java: openjdk version "21.0.13.1" 2026-11-17 LTS
+mvn: Apache Maven 3.9.9 (8e8579a9e76f7d015ee5ec7bfcdc97d260186937)
+node: v24.15.0
+npm: 11.12.1
+docker: Docker version 29.10.1, build c48360f
+
+[仓库状态]
+git status --short（准备开始前，工作区已有用户改动，未触碰）：
+ M docs/s2/B1/B1-基准报表模板_v1.xlsx
+ M 伯俊(Burgeon)接口开发文件/Bos接口开发指南.docx
+?? 伯俊(Burgeon)接口开发文件/references/
+
+[基线代码结构]
+backend 包：admin aggregate audit auth bootstrap config dictionary erp guard inventory mcp metric reconcile scope security tenant toolgateway
+Flyway 迁移：V1__schema.sql 至 V7__metrics.sql（共 7 个）
+dsh/src：index.ts、smoke.test.ts（S1 占位，2 个测试）
+frontend/src/views：管理端 4 页 + LoginView/HomeView/ForbiddenView
+infra/dsh-version.lock：不存在
+docs/s3：准备前不存在
+
+[DSH 前置状态]
+- 本机未部署 DSH 实例，仓库内无 locked DSH 版本/镜像摘要。
+- npm 上名为 dsh 的包为第三方 node shell（infra/node-dsh，MIT OR GPL-2.0，1.0.1），与 DeepSeek Harness 无关。
+- npm view @deepseek/dsh 返回 E404，公开 npm 未找到该包。
+- 结论：G5（DSH 五项能力）仍为 BLOCKED；S3-T1 需以 AgentRuntime SPI + Fake runtime 先行，真实 DSH 引擎绑定等待版本/许可证/实例锁定，不得凭记忆编造 DSH API，也不得将 Fake 结果记作 G5 PASS。
+
+[S2 遗留与本阶段相关事项]
+- 指标字典已签字口径（S2-B1-v1 / S2-B2-v1）尚未回写 metric_definition，数据库仍为 V7 的 2026.12-provisional；S2 签字页列为“S3 启动前”收尾待办。
+- 生产库存取数经网关（BosInventorySource）未实现（S2 非阻断遗留）。
+- 分布式限流、异步任务中心、轮次超时执行按 S2 签字页归 S5。
+
+[基线验证（准备阶段实际执行）]
+- backend 编译：mvn -q -f backend/pom.xml -DskipTests compile -> exit=0（PASS，未运行后端全量回归）
+- dsh 测试：npm --prefix dsh test -> 1 file / 2 tests passed（PASS）
+- 后端全量回归未在准备阶段重跑；沿用 S2 签字提交 a45bfd9 对应的证据（194 项、0 失败、0 错误、10 跳过，docs/s2/evidence/b2-backend-full.txt）。
