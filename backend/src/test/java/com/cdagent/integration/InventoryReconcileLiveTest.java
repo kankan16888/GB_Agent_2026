@@ -1,11 +1,18 @@
 package com.cdagent.integration;
 
+import com.cdagent.aggregate.AggregationEngine;
+import com.cdagent.aggregate.AggregationRequest;
+import com.cdagent.aggregate.AggregationResult;
+import com.cdagent.aggregate.InventorySource;
 import com.cdagent.erp.bos.BosConnector;
 import com.cdagent.erp.bos.BosQueryExpression;
 import com.cdagent.inventory.InventoryBackCalculator;
 import com.cdagent.inventory.InventoryFlowRow;
 import com.cdagent.inventory.InventoryMetricCalculator;
 import com.cdagent.inventory.InventorySnapshotRow;
+import com.cdagent.metric.MetricDefinition;
+import com.cdagent.scope.ScopeContext;
+import com.cdagent.toolgateway.ToolContext;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -14,6 +21,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -361,6 +370,11 @@ class InventoryReconcileLiveTest {
         assertTrue(amountExact && adjustedAmountTotal.compareTo(BASELINE_L1_AMT) == 0,
             "剔除基准导出后补录的单据后，12-15 金额必须与基准零差异");
 
+        // 在线汇总链路（AggregationEngine + MetricCalculator）经 InventorySource 复算，
+        // 结果必须与直接调用 InventoryBackCalculator / InventoryMetricCalculator 完全一致
+        verifyOnlineAggregation(snapshot, flows, categories, unitCosts,
+            decByCategory, amount.amountByCategory());
+
         System.out.println("[b2] --- sell-through 12 (net retail from baseline, closing computed) ---");
         verifyRates("12", BASELINE_NET_RETAIL_DEC, BASELINE_RATE_DEC, decByCategory);
         System.out.println("[b2] --- sell-through 11 (net retail from baseline, closing back-calculated) ---");
@@ -375,6 +389,70 @@ class InventoryReconcileLiveTest {
                 + " derivedFromDec=" + derived
                 + (derived.compareTo(entry.getValue()) == 0 ? " MATCH" : " DIFF"));
         }
+    }
+
+    /**
+     * 在线汇总链路复算：请求 2026-12-01~2026-12-15、范围门店 347 × 全部大类，
+     * 按 S2-B2-v1 指标精度输出期末库存数量与库存金额，必须与直接计算逐组一致。
+     */
+    private void verifyOnlineAggregation(List<InventorySnapshotRow> snapshot,
+                                         List<InventoryFlowRow> flows,
+                                         Map<InventoryBackCalculator.ProductKey, String> categories,
+                                         Map<InventoryBackCalculator.ProductKey, BigDecimal> unitCosts,
+                                         Map<String, BigDecimal> directQty,
+                                         Map<String, BigDecimal> directAmount) {
+        UUID tenant = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        Instant now = Instant.now();
+        ScopeContext scope = new ScopeContext(tenant, UUID.randomUUID(), List.of(STORE_ID),
+            new ArrayList<>(new HashSet<>(categories.values())), Map.of(),
+            now, now.plusSeconds(3600), "b2-online-live");
+        ToolContext context = new ToolContext(tenant, scope.userId(), Set.of("analyst"), scope,
+            "b2-online-live");
+        List<MetricDefinition> metrics = List.of(
+            liveMetric(tenant, "closing_inventory_qty", "期末库存数量", "quantity", 0),
+            liveMetric(tenant, "inventory_amount", "库存金额", "amount", 2));
+        AggregationRequest request = new AggregationRequest(context, VIEW_TABLE, metrics,
+            LocalDate.of(2026, 12, 1), SNAPSHOT_DATE);
+        InventorySource inventory = req -> InventorySource.InventoryBatch.fixed(
+            snapshot, flows, categories, unitCosts);
+
+        AggregationResult result = new AggregationEngine().aggregate(request, null, inventory);
+
+        BigDecimal totalQty = result.total().metrics().get("closing_inventory_qty");
+        BigDecimal totalAmount = result.total().metrics().get("inventory_amount");
+        BigDecimal directQtyTotal = directQty.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal directAmountTotal = directAmount.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertEquals(0, directQtyTotal.compareTo(totalQty),
+            "online closing_inventory_qty total mismatch: " + totalQty);
+        assertEquals(0, directAmountTotal.compareTo(totalAmount),
+            "online inventory_amount total mismatch: " + totalAmount);
+        assertEquals(directQty.size(), result.groups().size(), "online group count mismatch");
+        for (Map.Entry<String, BigDecimal> entry : directQty.entrySet()) {
+            String category = entry.getKey();
+            AggregationResult.Group group = result.groups().stream()
+                .filter(candidate -> category.equals(candidate.dimensions().get("category")))
+                .findFirst().orElseThrow(() -> new AssertionError("missing online group " + category));
+            assertEquals(0, entry.getValue().compareTo(group.metrics().get("closing_inventory_qty")),
+                "online closing_inventory_qty mismatch at " + category);
+            assertEquals(0, directAmount.get(category)
+                    .compareTo(group.metrics().get("inventory_amount")),
+                "online inventory_amount mismatch at " + category);
+        }
+        assertTrue(result.warnings().stream().noneMatch(warning -> warning.contains("成本缺失")),
+            "online inventory amount has missing costs: " + result.warnings());
+        System.out.println("[b2] online engine groups=" + result.groups().size()
+            + " closing_inventory_qty=" + totalQty.toPlainString()
+            + " inventory_amount=" + totalAmount.toPlainString()
+            + " rows=" + result.total().rows()
+            + " source_rows=" + result.sourceRows());
+    }
+
+    private static MetricDefinition liveMetric(UUID tenant, String code, String name,
+                                               String unit, int precision) {
+        return new MetricDefinition(UUID.randomUUID(), tenant, code, name, List.of(), "S2-B2-v1",
+            "S2-B2-v1", Map.of(), List.of("store", "category"), List.of(), List.of(), unit,
+            precision, "amount".equals(unit) ? "CNY" : null, "GB", "S2-B2-v1",
+            LocalDate.of(2026, 12, 1), "已对账", "b2 online live");
     }
 
     private void verifyCategories(String label, Map<String, BigDecimal> baseline,
