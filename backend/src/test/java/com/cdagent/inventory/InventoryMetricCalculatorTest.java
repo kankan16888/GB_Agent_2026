@@ -1,5 +1,7 @@
 package com.cdagent.inventory;
 
+import com.cdagent.inventory.InventoryBackCalculator.AliasKey;
+import com.cdagent.inventory.InventoryBackCalculator.ProductKey;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -99,11 +101,81 @@ class InventoryMetricCalculatorTest {
     }
 
     @Test
+    void closingAmountMultipliesQtyByUnitCostPerCategory() {
+        ProductKey p1 = new ProductKey(STORE, "P1");
+        ProductKey p2 = new ProductKey(STORE, "P2");
+        ProductKey p3 = new ProductKey(STORE, "P3");
+        Map<ProductKey, BigDecimal> inventory = Map.of(
+            p1, new BigDecimal("100"),
+            p2, new BigDecimal("-3"),
+            p3, new BigDecimal("50"));
+        Map<ProductKey, BigDecimal> unitCosts = Map.of(
+            p1, new BigDecimal("12.5"),
+            p2, new BigDecimal("12.5"),
+            p3, new BigDecimal("20.005"));
+        Map<ProductKey, String> categories = Map.of(p1, "3101", p2, "3101", p3, "3166");
+
+        InventoryMetricCalculator.AmountResult<ProductKey> result =
+            InventoryMetricCalculator.closingAmountByCategory(inventory, unitCosts, categories);
+
+        // 负库存保留负金额（§5-4）：100×12.5 + (-3)×12.5 = 1212.50；50×20.005 = 1000.25
+        assertEquals(new BigDecimal("1212.50"), result.amountByCategory().get("3101"));
+        assertEquals(new BigDecimal("1000.25"), result.amountByCategory().get("3166"));
+        assertTrue(result.missingCosts().isEmpty());
+    }
+
+    @Test
+    void closingAmountRoundsEachBarcodeLineBeforeSumming() {
+        // 客户基准口径：逐条码行金额保留 2 位后再按大类汇总（与按款号汇总后舍入可差 0.01）
+        AliasKey a1 = new AliasKey(STORE, "P1", "P1-A");
+        AliasKey a2 = new AliasKey(STORE, "P1", "P1-B");
+        Map<AliasKey, BigDecimal> inventory = Map.of(
+            a1, BigDecimal.ONE, a2, BigDecimal.ONE);
+        Map<AliasKey, BigDecimal> unitCosts = Map.of(
+            a1, new BigDecimal("1.005"), a2, new BigDecimal("1.005"));
+        Map<AliasKey, String> categories = Map.of(a1, "3101", a2, "3101");
+
+        InventoryMetricCalculator.AmountResult<AliasKey> result =
+            InventoryMetricCalculator.closingAmountByCategory(inventory, unitCosts, categories);
+
+        // 逐行 1.005 → 1.01，合计 2.02；若先汇总再舍入会得到 2.01
+        assertEquals(new BigDecimal("2.02"), result.amountByCategory().get("3101"));
+    }
+
+    @Test
+    void missingCostIsReportedNotZeroed() {
+        ProductKey p1 = new ProductKey(STORE, "P1");
+        ProductKey p2 = new ProductKey(STORE, "P2");
+        Map<ProductKey, BigDecimal> inventory = Map.of(
+            p1, new BigDecimal("10"), p2, new BigDecimal("5"));
+        Map<ProductKey, BigDecimal> unitCosts = Map.of(p1, new BigDecimal("8"));
+        Map<ProductKey, String> categories = Map.of(p1, "3101", p2, "3166");
+
+        InventoryMetricCalculator.AmountResult<ProductKey> result =
+            InventoryMetricCalculator.closingAmountByCategory(inventory, unitCosts, categories);
+
+        assertEquals(new BigDecimal("80.00"), result.amountByCategory().get("3101"));
+        assertNull(result.amountByCategory().get("3166"));
+        assertEquals(List.of(p2), result.missingCosts());
+    }
+
+    @Test
+    void zeroQuantityKeysDoNotRequireCost() {
+        ProductKey p1 = new ProductKey(STORE, "P1");
+        InventoryMetricCalculator.AmountResult<ProductKey> result =
+            InventoryMetricCalculator.closingAmountByCategory(
+                Map.of(p1, BigDecimal.ZERO), Map.of(), Map.of(p1, "3101"));
+
+        assertTrue(result.amountByCategory().isEmpty());
+        assertTrue(result.missingCosts().isEmpty());
+    }
+
+    @Test
     void aggregateKeyedByStoreAndProduct() {
         // 端到端：快照 + 流水 → 反算 → 大类聚合
         List<InventorySnapshotRow> snapshot = List.of(row("P1", "3101", "10"));
         List<InventoryFlowRow> flows = List.of(new InventoryFlowRow(
-            LocalDate.parse("2026-12-01"), STORE, "P1", new BigDecimal("4")));
+            LocalDate.parse("2026-12-01"), STORE, "P1", "P1-A", new BigDecimal("4")));
         Map<InventoryBackCalculator.ProductKey, BigDecimal> inventory =
             InventoryBackCalculator.inventoryAt(snapshot, flows, LocalDate.of(2026, 11, 30));
 

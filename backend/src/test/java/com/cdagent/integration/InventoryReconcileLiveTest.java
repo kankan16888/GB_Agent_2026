@@ -32,11 +32,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>需要 BOS_BASE_URL、BOS_APPKEY、BOS_APPSECRET（Bos 要求密码 MD5）、BOS_ENVELOPE（默认 v08）；
  * 可选 BOS_PAGE_SLEEP_MS（默认 10000，规避服务端限流 BK2）。全部查询带 orderby ID 升序，
- * 保证分页稳定。库存金额因成本价列未定位（BK1）本轮不可复算，如实标注 BLOCKED，不推算。</p>
+ * 保证分页稳定。库存金额按《经销商商品成本》FA_PRODUCT_CUSCOST.PERCOST（经销商取店仓档案
+ * C_V_RESTORE.C_CUSTOMER_ID）计算，缺成本时按 Q4 取款号 M_PRODUCT.PRECOST（预估成本）兜底，
+ * 两者皆无则明确标注缺失、不补零。</p>
  *
- * <p>已确认的基准差异（详见 docs/s2/B2/B2-对账报告.md）：12-15 合计平台 9741 vs 基准 9736（+5，
- * 集中在 3101/3166/3167 的 5 个款号各 +1，疑为基准导出时点 12-16 07:25 后的单据补录）；
- * 11-30 基准值为「12 月期末 + 12 月净零售」推算，不是流水反算值。</p>
+ * <p>已归因的基准差异（详见 docs/s2/B2/B2-对账报告.md）：12-15 合计平台 9741 vs 基准 9736（+5），
+ * 为基准导出（2026-12-16 07:25）后补录的 5 笔销售入库单（CHANGEDATE 回填 12-13/12-15）；剔除后
+ * L1 数量与 10 大类 L2 数量、金额均与基准零差异。11-30 基准值为「12 月期末 + 12 月净零售」推算，
+ * 不是流水反算值，owner 已确认以平台反算值为准（2026-12-16）。</p>
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @EnabledIfEnvironmentVariable(named = "BOS_BASE_URL", matches = ".+")
@@ -56,6 +59,14 @@ class InventoryReconcileLiveTest {
 
     // 基准（《B2-基准报表模板_v1.xlsx》，owner GB/IT 2026-12-16 签字，S2-B2-v1）
     private static final BigDecimal BASELINE_L1_QTY = new BigDecimal("9736");
+    private static final BigDecimal BASELINE_L1_AMT = new BigDecimal("227273.68");
+    /** 基准《库存明细》按大类汇总的金额（L2 金额基准；与 L1 合计 227273.68 自洽）。 */
+    private static final Map<String, BigDecimal> BASELINE_L2_AMT = Map.ofEntries(
+        Map.entry("3101", new BigDecimal("124945.69")), Map.entry("3166", new BigDecimal("37035.95")),
+        Map.entry("3167", new BigDecimal("12708.00")), Map.entry("3168", new BigDecimal("7775.00")),
+        Map.entry("3169", new BigDecimal("12092.20")), Map.entry("3252", new BigDecimal("13398.00")),
+        Map.entry("3485", new BigDecimal("1038.93")), Map.entry("3509", new BigDecimal("784.00")),
+        Map.entry("3510", new BigDecimal("9396.27")), Map.entry("3511", new BigDecimal("8099.64")));
     private static final Map<String, BigDecimal> BASELINE_L2_DEC = Map.of(
         "3101", new BigDecimal("1710"), "3166", new BigDecimal("1014"),
         "3167", new BigDecimal("236"), "3485", new BigDecimal("63"),
@@ -109,7 +120,7 @@ class InventoryReconcileLiveTest {
             BosQueryExpression.leaf("C_STORE_ID", STORE_ID));
         List<Map<String, Object>> flowRows = pullAll(FLOW_TABLE,
             List.of("ID", "CHANGEDATE", "BILLDATE", "CREATIONDATE", "C_STORE_ID", "M_PRODUCT_ID",
-                "QTYCHANGE", "BILLTYPE", "DOCTYPE", "DOCNO"),
+                "M_PRODUCTALIAS_ID", "QTYCHANGE", "BILLTYPE", "DOCTYPE", "DOCNO"),
             BosQueryExpression.allOf(List.of(
                 BosQueryExpression.leaf("C_STORE_ID", STORE_ID),
                 BosQueryExpression.leaf("CHANGEDATE", "20261201~99991231"))));
@@ -137,7 +148,7 @@ class InventoryReconcileLiveTest {
                 dateDivergence++;
             }
             InventoryFlowRow flow = new InventoryFlowRow(changeDate, STORE_ID,
-                text(row, "M_PRODUCT_ID"), number(row, "QTYCHANGE"));
+                text(row, "M_PRODUCT_ID"), text(row, "M_PRODUCTALIAS_ID"), number(row, "QTYCHANGE"));
             flows.add(flow);
             String createdAt = text(row, "CREATIONDATE");
             if (createdAt.compareTo(BASELINE_EXPORT_TIME) > 0
@@ -150,8 +161,72 @@ class InventoryReconcileLiveTest {
                     + " created=" + createdAt + " product=" + text(row, "M_PRODUCT_ID"));
             }
         }
-        Map<InventoryBackCalculator.ProductKey, String> categories =
-            resolveCategories(snapshot, flows, snapshotProducts);
+        // 经销商（店仓档案）→《经销商商品成本》单品成本 PERCOST；缺成本时用款号预估成本 PRECOST 兜底（Q4）
+        List<Map<String, Object>> storeRows = pullAll("C_V_RESTORE",
+            List.of("ID", "CODE", "NAME", "C_CUSTOMER_ID"),
+            BosQueryExpression.leaf("ID", STORE_ID));
+        assertEquals(1, storeRows.size(), "门店 347 的店仓档案应唯一");
+        String dealerId = text(storeRows.get(0), "C_CUSTOMER_ID");
+        assertTrue(!dealerId.isEmpty(), "店仓档案缺少经销商 C_CUSTOMER_ID");
+        System.out.println("[b2] store=" + text(storeRows.get(0), "CODE")
+            + " dealer_id=" + dealerId);
+
+        List<Map<String, Object>> costRows = pullAll("FA_PRODUCT_CUSCOST",
+            List.of("ID", "M_PRODUCT_ID", "C_CUSTOMER_ID", "PERCOST", "ISACTIVE"),
+            BosQueryExpression.leaf("C_CUSTOMER_ID", dealerId));
+        Map<String, BigDecimal> dealerCost = new HashMap<>();
+        int inactiveCostRows = 0;
+        for (Map<String, Object> row : costRows) {
+            if (!"是".equals(text(row, "ISACTIVE"))) {
+                inactiveCostRows++;
+                continue;
+            }
+            BigDecimal cost = numberOrNull(row, "PERCOST");
+            if (cost != null) {
+                dealerCost.put(text(row, "M_PRODUCT_ID"), cost);
+            }
+        }
+        System.out.println("[b2] dealer costs rows=" + costRows.size()
+            + " usable=" + dealerCost.size() + " inactive=" + inactiveCostRows);
+
+        Set<String> allProducts = new java.util.TreeSet<>(snapshotProducts);
+        flows.stream().map(InventoryFlowRow::productId).forEach(allProducts::add);
+        List<String> lookupIds = allProducts.stream()
+            .filter(id -> !snapshotProducts.contains(id) || !dealerCost.containsKey(id))
+            .sorted()
+            .toList();
+        ProductInfo productInfo = loadProductInfo(lookupIds);
+
+        Map<InventoryBackCalculator.ProductKey, String> categories = new HashMap<>();
+        for (InventorySnapshotRow row : snapshot) {
+            if (row.category() != null) {
+                categories.put(new InventoryBackCalculator.ProductKey(row.storeId(), row.productId()),
+                    row.category());
+            }
+        }
+        Map<InventoryBackCalculator.ProductKey, BigDecimal> unitCosts = new HashMap<>();
+        int percostProducts = 0;
+        int precostFallbackProducts = 0;
+        int missingCostProducts = 0;
+        for (String productId : allProducts) {
+            InventoryBackCalculator.ProductKey key =
+                new InventoryBackCalculator.ProductKey(STORE_ID, productId);
+            if (!categories.containsKey(key) && productInfo.categories().containsKey(productId)) {
+                categories.put(key, productInfo.categories().get(productId));
+            }
+            if (dealerCost.containsKey(productId)) {
+                unitCosts.put(key, dealerCost.get(productId));
+                percostProducts++;
+            } else if (productInfo.precost().containsKey(productId)) {
+                unitCosts.put(key, productInfo.precost().get(productId));
+                precostFallbackProducts++;
+            } else {
+                missingCostProducts++;
+            }
+        }
+        System.out.println("[b2] products=" + allProducts.size() + " lookup=" + lookupIds.size()
+            + " cost_source percost=" + percostProducts + " precost_fallback="
+            + precostFallbackProducts + " missing=" + missingCostProducts);
 
         BigDecimal snapshotQty = snapshot.stream().map(InventorySnapshotRow::qty)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -166,8 +241,6 @@ class InventoryReconcileLiveTest {
                 .min(LocalDate::compareTo).orElseThrow() + "~"
             + flows.stream().map(InventoryFlowRow::changeDate)
                 .max(LocalDate::compareTo).orElseThrow());
-        System.out.println("[b2] BLOCKED inventory_amount: 成本价列未定位（BK1），"
-            + "12-15 金额基准 227273.68 本轮不可复算，不推算补零");
 
         Map<InventoryBackCalculator.ProductKey, BigDecimal> atSnapshot =
             InventoryBackCalculator.inventoryAt(snapshot, flows, SNAPSHOT_DATE);
@@ -191,6 +264,43 @@ class InventoryReconcileLiveTest {
         verifyCategories("12-15", BASELINE_L2_DEC_ALL, decByCategory);
         System.out.println("[b2] --- L2 11-30 反算 per category ---");
         verifyCategories("11-30", BASELINE_L2_NOV, novByCategory);
+
+        // 库存金额按条码（alias）粒度逐行「数量 × 成本单价」保留 2 位后汇总（与基准《库存明细》同口径）
+        Map<InventoryBackCalculator.AliasKey, BigDecimal> aliasInventory =
+            InventoryBackCalculator.inventoryAtAliasLevel(snapshot, flows, SNAPSHOT_DATE);
+        // 还原基准导出时点的条码库存：去掉补录单据的影响（补录单据的条码可能当前视图无行，需并入键集合）
+        Map<InventoryBackCalculator.AliasKey, BigDecimal> adjustedAliasInventory =
+            new LinkedHashMap<>(aliasInventory);
+        Set<InventoryBackCalculator.AliasKey> aliasKeys = new HashSet<>(aliasInventory.keySet());
+        for (InventoryFlowRow late : latePostings) {
+            InventoryBackCalculator.AliasKey key = new InventoryBackCalculator.AliasKey(
+                late.storeId(), late.productId(), late.aliasId());
+            adjustedAliasInventory.merge(key, late.qtyChange().negate(), BigDecimal::add);
+            aliasKeys.add(key);
+        }
+        Map<InventoryBackCalculator.AliasKey, BigDecimal> aliasUnitCosts = new HashMap<>();
+        Map<InventoryBackCalculator.AliasKey, String> aliasCategories = new HashMap<>();
+        for (InventoryBackCalculator.AliasKey aliasKey : aliasKeys) {
+            InventoryBackCalculator.ProductKey productKey = new InventoryBackCalculator.ProductKey(
+                aliasKey.storeId(), aliasKey.productId());
+            if (unitCosts.containsKey(productKey)) {
+                aliasUnitCosts.put(aliasKey, unitCosts.get(productKey));
+            }
+            if (categories.containsKey(productKey)) {
+                aliasCategories.put(aliasKey, categories.get(productKey));
+            }
+        }
+        InventoryMetricCalculator.AmountResult<InventoryBackCalculator.AliasKey> amount =
+            InventoryMetricCalculator.closingAmountByCategory(aliasInventory, aliasUnitCosts, aliasCategories);
+        assertTrue(amount.missingCosts().isEmpty(),
+            "存在成本缺失（PERCOST 与 PRECOST 均无），不得补零: " + amount.missingCosts());
+        BigDecimal amountTotal = amount.amountByCategory().values().stream()
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        System.out.println("[b2] L1 " + SNAPSHOT_DATE + " amount computed=" + amountTotal
+            + " baseline=" + BASELINE_L1_AMT
+            + " diff=" + amountTotal.subtract(BASELINE_L1_AMT));
+        System.out.println("[b2] --- L2 12-15 金额 per category ---");
+        verifyAmountCategories("12-15 金额", BASELINE_L2_AMT, amount.amountByCategory());
 
         System.out.println("[b2] 基准导出后补录且 CHANGEDATE<=12-15 的单据（CREATIONDATE > "
             + BASELINE_EXPORT_TIME + "）rows=" + latePostings.size());
@@ -230,6 +340,26 @@ class InventoryReconcileLiveTest {
             "late postings should explain the L1 diff");
         assertTrue(exact && adjustedTotal.compareTo(BASELINE_L1_QTY) == 0,
             "剔除基准导出后补录的单据后，12-15 必须与基准零差异");
+
+        InventoryMetricCalculator.AmountResult<InventoryBackCalculator.AliasKey> adjustedAmount =
+            InventoryMetricCalculator.closingAmountByCategory(
+                adjustedAliasInventory, aliasUnitCosts, aliasCategories);
+        assertTrue(adjustedAmount.missingCosts().isEmpty(), "调整后库存金额仍有成本缺失");
+        boolean amountExact = true;
+        for (Map.Entry<String, BigDecimal> entry : BASELINE_L2_AMT.entrySet()) {
+            BigDecimal actual = adjustedAmount.amountByCategory().get(entry.getKey());
+            boolean match = actual != null && actual.compareTo(entry.getValue()) == 0;
+            amountExact &= match;
+            System.out.println("[b2] adjusted 12-15 金额 " + entry.getKey() + " computed=" + actual
+                + " baseline=" + entry.getValue() + (match ? " OK" : " DIFF"));
+        }
+        BigDecimal adjustedAmountTotal = adjustedAmount.amountByCategory().values().stream()
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        System.out.println("[b2] adjusted 12-15 金额 total computed=" + adjustedAmountTotal
+            + " baseline=" + BASELINE_L1_AMT
+            + " diff=" + adjustedAmountTotal.subtract(BASELINE_L1_AMT));
+        assertTrue(amountExact && adjustedAmountTotal.compareTo(BASELINE_L1_AMT) == 0,
+            "剔除基准导出后补录的单据后，12-15 金额必须与基准零差异");
 
         System.out.println("[b2] --- sell-through 12 (net retail from baseline, closing computed) ---");
         verifyRates("12", BASELINE_NET_RETAIL_DEC, BASELINE_RATE_DEC, decByCategory);
@@ -272,6 +402,25 @@ class InventoryReconcileLiveTest {
         }
     }
 
+    private void verifyAmountCategories(String label, Map<String, BigDecimal> baseline,
+                                        Map<String, BigDecimal> computed) {
+        BigDecimal baselineTotal = BigDecimal.ZERO;
+        BigDecimal computedTotal = BigDecimal.ZERO;
+        for (Map.Entry<String, BigDecimal> entry : baseline.entrySet()) {
+            BigDecimal actual = computed.get(entry.getKey());
+            BigDecimal diff = actual == null ? null : actual.subtract(entry.getValue());
+            baselineTotal = baselineTotal.add(entry.getValue());
+            if (actual != null) {
+                computedTotal = computedTotal.add(actual);
+            }
+            System.out.println("[b2] " + label + " " + entry.getKey() + " computed=" + actual
+                + " baseline=" + entry.getValue() + " diff=" + diff
+                + (diff != null && diff.signum() == 0 ? " OK" : " DIFF"));
+        }
+        System.out.println("[b2] " + label + " total computed=" + computedTotal
+            + " baseline=" + baselineTotal + " diff=" + computedTotal.subtract(baselineTotal));
+    }
+
     private void verifyRates(String label, Map<String, BigDecimal> netRetail,
                              Map<String, BigDecimal> baselineRate,
                              Map<String, BigDecimal> closing) {
@@ -289,46 +438,41 @@ class InventoryReconcileLiveTest {
         }
     }
 
-    private Map<InventoryBackCalculator.ProductKey, String> resolveCategories(
-        List<InventorySnapshotRow> snapshot, List<InventoryFlowRow> flows,
-        Set<String> snapshotProducts) {
-        Map<InventoryBackCalculator.ProductKey, String> categories = new HashMap<>();
-        for (InventorySnapshotRow row : snapshot) {
-            if (row.category() != null) {
-                categories.put(new InventoryBackCalculator.ProductKey(row.storeId(), row.productId()),
-                    row.category());
-            }
+    private record ProductInfo(Map<String, String> categories, Map<String, BigDecimal> precost) {
+    }
+
+    /**
+     * 商品档案补齐：流水独有（视图无行，如已售罄）商品的大类与款号预估成本 PRECOST，
+     * 以及经销商成本表中缺行的商品的 M_DIM4_ID / PRECOST。
+     */
+    private ProductInfo loadProductInfo(List<String> ids) {
+        Map<String, String> categories = new HashMap<>();
+        Map<String, BigDecimal> precost = new HashMap<>();
+        if (ids.isEmpty()) {
+            return new ProductInfo(categories, precost);
         }
-        List<String> missing = flows.stream()
-            .map(InventoryFlowRow::productId)
-            .filter(id -> !snapshotProducts.contains(id))
-            .distinct()
-            .toList();
-        if (missing.isEmpty()) {
-            return categories;
-        }
-        System.out.println("[b2] flow-only products (sold out / not in view)=" + missing.size());
-        List<Map<String, Object>> rows = pullAll(PRODUCT_TABLE, List.of("ID", "M_DIM4_ID"),
-            BosQueryExpression.build(Map.of("ID", missing), PRODUCT_TABLE, Map.of("ID", "ID")));
-        Map<String, String> productCategory = new HashMap<>();
+        List<Map<String, Object>> rows = pullAll(PRODUCT_TABLE, List.of("ID", "M_DIM4_ID", "PRECOST"),
+            BosQueryExpression.build(Map.of("ID", ids), PRODUCT_TABLE, Map.of("ID", "ID")));
+        int missingCategory = 0;
+        int missingPrecost = 0;
         for (Map<String, Object> row : rows) {
+            String id = text(row, "ID");
             String dim4 = textOrNull(row, "M_DIM4_ID");
             if (dim4 != null) {
-                productCategory.put(text(row, "ID"), dim4);
-            }
-        }
-        int unresolved = 0;
-        for (String id : missing) {
-            String category = productCategory.get(id);
-            if (category != null) {
-                categories.put(new InventoryBackCalculator.ProductKey(STORE_ID, id), category);
+                categories.put(id, dim4);
             } else {
-                unresolved++;
+                missingCategory++;
+            }
+            BigDecimal cost = numberOrNull(row, "PRECOST");
+            if (cost != null) {
+                precost.put(id, cost);
+            } else {
+                missingPrecost++;
             }
         }
-        System.out.println("[b2] flow-only products category resolved="
-            + (missing.size() - unresolved) + " unresolved=" + unresolved);
-        return categories;
+        System.out.println("[b2] M_PRODUCT lookup rows=" + rows.size()
+            + " missing_category=" + missingCategory + " missing_precost=" + missingPrecost);
+        return new ProductInfo(categories, precost);
     }
 
     private void assertUniqueIds(String label, List<Map<String, Object>> rows) {
@@ -399,6 +543,14 @@ class InventoryReconcileLiveTest {
             return BigDecimal.ZERO;
         }
         return new BigDecimal(String.valueOf(value).trim());
+    }
+
+    private static BigDecimal numberOrNull(Map<String, Object> row, String key) {
+        String value = text(row, key);
+        if (value.isEmpty() || "null".equals(value)) {
+            return null;
+        }
+        return new BigDecimal(value);
     }
 
     private static String env(String name) {

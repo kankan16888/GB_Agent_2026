@@ -25,7 +25,13 @@ class InventoryBackCalculatorTest {
     }
 
     private static InventoryFlowRow flow(String product, String date, String change) {
-        return new InventoryFlowRow(LocalDate.parse(date), STORE, product, new BigDecimal(change));
+        return new InventoryFlowRow(LocalDate.parse(date), STORE, product, product + "-A",
+            new BigDecimal(change));
+    }
+
+    private static InventoryFlowRow flow(String product, String alias, String date, String change) {
+        return new InventoryFlowRow(LocalDate.parse(date), STORE, product, alias,
+            new BigDecimal(change));
     }
 
     @Test
@@ -104,7 +110,7 @@ class InventoryBackCalculatorTest {
         InventorySnapshotRow otherStore = new InventorySnapshotRow("318", "P1", "P1-A", "3101",
             new BigDecimal("100"), BigDecimal.ZERO);
         InventoryFlowRow otherStoreFlow = new InventoryFlowRow(LocalDate.parse("2026-12-01"),
-            "318", "P1", new BigDecimal("10"));
+            "318", "P1", "P1-A", new BigDecimal("10"));
 
         Map<InventoryBackCalculator.ProductKey, BigDecimal> result =
             InventoryBackCalculator.inventoryAt(
@@ -115,6 +121,23 @@ class InventoryBackCalculatorTest {
             result.get(new InventoryBackCalculator.ProductKey(STORE, "P1")));
         assertEquals(new BigDecimal("90"),
             result.get(new InventoryBackCalculator.ProductKey("318", "P1")));
+    }
+
+    @Test
+    void aliasLevelBackCalculationKeepsBarcodeRowsSeparate() {
+        // 同款两个条码 alias：A 当前 3（12-01 卖出 1），B 当前 4 → 11-30 A=4、B=4
+        List<InventorySnapshotRow> snapshot = List.of(
+            new InventorySnapshotRow(STORE, "P1", "P1-A", "3101", new BigDecimal("3"), BigDecimal.ZERO),
+            new InventorySnapshotRow(STORE, "P1", "P1-B", "3101", new BigDecimal("4"), BigDecimal.ZERO));
+        List<InventoryFlowRow> flows = List.of(flow("P1", "P1-A", "2026-12-01", "-1"));
+
+        Map<InventoryBackCalculator.AliasKey, BigDecimal> result =
+            InventoryBackCalculator.inventoryAtAliasLevel(snapshot, flows, AS_OF);
+
+        assertEquals(new BigDecimal("4"),
+            result.get(new InventoryBackCalculator.AliasKey(STORE, "P1", "P1-A")));
+        assertEquals(new BigDecimal("4"),
+            result.get(new InventoryBackCalculator.AliasKey(STORE, "P1", "P1-B")));
     }
 
     @Test

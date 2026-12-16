@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 /**
- * 库存流水（FA_STORAGE_FTP）规范化行：店铺 + 条码维度的变动数量。
+ * 库存流水（FA_STORAGE_FTP）规范化行：店铺 + 条码（alias）维度的变动数量。
  * changeDate 一律取 CHANGEDATE（变动日期）——owner 修正（2026-12-16）：
  * 反算按 CHANGEDATE，不得用单据日期 BILLDATE。
  */
@@ -13,6 +13,7 @@ public record InventoryFlowRow(
     LocalDate changeDate,
     String storeId,
     String productId,
+    String aliasId,
     BigDecimal qtyChange) {
 
     /**
