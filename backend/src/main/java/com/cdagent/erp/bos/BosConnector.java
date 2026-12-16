@@ -85,7 +85,8 @@ public final class BosConnector {
         int pages = 0;
 
         while (true) {
-            PageData page = fetchPage(query.params(), offset + 1, pageSize);
+            // Bos Query 的 start 为 0 基（官方文档：从结果集合的哪一行开始，从 0 计算）。
+            PageData page = fetchPage(query.params(), offset, pageSize);
             rows.addAll(page.rows());
             pages++;
 
@@ -124,7 +125,7 @@ public final class BosConnector {
         if (start < 0 || range <= 0) {
             throw new IllegalArgumentException("start must be >= 0 and range must be positive");
         }
-        PageData page = fetchPage(query.params(), start + 1, range);
+        PageData page = fetchPage(query.params(), start, range);
         if (page.totalRows() < 0) {
             throw new BosProtocolException("Bos 响应缺少 count 字段");
         }
@@ -180,7 +181,7 @@ public final class BosConnector {
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("table", PING_TABLE);
         params.put("columns", List.of("ID"));
-        params.put("start", 1);
+        params.put("start", 0);
         params.put("range", 1);
         params.put("count", false);
 

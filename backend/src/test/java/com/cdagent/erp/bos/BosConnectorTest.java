@@ -47,9 +47,9 @@ class BosConnectorTest {
 
     @Test
     void fetchesAllPagesByRange() throws Exception {
-        stubPage(1, pageJson(230, 0, 100));
-        stubPage(101, pageJson(230, 100, 200));
-        stubPage(201, pageJson(230, 200, 230));
+        stubPage(0, pageJson(230, 0, 100));
+        stubPage(100, pageJson(230, 100, 200));
+        stubPage(200, pageJson(230, 200, 230));
 
         BosConnector.BosPageResult result = connector(60).query(query());
 
@@ -133,7 +133,7 @@ class BosConnectorTest {
 
     @Test
     void enforcesRateLimitLocally() throws Exception {
-        stubPage(1, pageJson(1, 0, 1));
+        stubPage(0, pageJson(1, 0, 1));
         BosConnector connector = connector(2);
 
         connector.query(query());
@@ -162,7 +162,7 @@ class BosConnectorTest {
     @Test
     void pingReturnsLatencyAndOkFlag() throws Exception {
         server.stubFor(post(urlPathEqualTo("/"))
-            .withRequestBody(containing("start%22%3A1"))
+            .withRequestBody(containing("start%22%3A0"))
             .willReturn(aResponse()
                 .withStatus(200)
                 .withHeader("Content-Type", "application/json")
@@ -177,7 +177,7 @@ class BosConnectorTest {
 
     @Test
     void queryPageReadsSinglePageWithOffset() throws Exception {
-        stubPage(101, pageJson(230, 100, 200));
+        stubPage(100, pageJson(230, 100, 200));
 
         BosConnector.BosPageResult page = connector(60).queryPage(query(), 100, 100);
 
