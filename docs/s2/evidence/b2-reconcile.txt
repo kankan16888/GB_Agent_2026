@@ -1,9 +1,9 @@
-﻿# B2 库存指标真实对账原始输出（2026-12-16，环境变量 BOS_* 已脱敏：host 以 [bos-host] 代替，不含 appkey/secret/签名）
+﻿# B2 库存指标真实对账原始输出（2026-12-17 复跑，含在线汇总链路复算；环境变量 BOS_* 已脱敏：host 以 [bos-host] 代替，不含 appkey/secret/签名）
 # 命令：mvn -B -f backend/pom.xml "-Dtest=InventoryReconcileLiveTest" test（BOS_BASE_URL/BOS_APPKEY/BOS_APPSECRET/BOS_ENVELOPE 由环境变量注入）
-# 说明：北京时间 2026-12-16 晚间拉取快照 4125 行 + 12-01~12-16 流水 1421 行（含 M_PRODUCTALIAS_ID）+ 经销商 72 成本 3184 行 + 428 个商品档案；基准导出时间 2026-12-16 07:25
+# 说明：北京时间 2026-12-16 晚间/2026-12-17 凌晨拉取快照 4125 行 + 12-01~12-16 流水 1421 行（含 M_PRODUCTALIAS_ID）+ 经销商 72 成本 3184 行 + 428 个商品档案；基准导出时间 2026-12-16 07:25
 # 库存金额：PERCOST 1391 个商品 + 款号 PRECOST 兜底 352 个商品（Q4），无成本缺失；逐条码行保留 2 位后按大类汇总
+# 在线链路：AggregationEngine + MetricCalculator 经 InventorySource 复算，10 大类分组与直接计算一致
 
-[INFO] Building cdagent-backend 0.1.0-SNAPSHOT
 [b2] host=[bos-host] envelope=v08 page_sleep_ms=10000
 [b2] pull V_FA_V_STORAGE1 rows=4125 count=4125
 [b2] pull FA_STORAGE_FTP rows=1421 count=1421
@@ -80,6 +80,7 @@
 [b2] adjusted 12-15 金额 3511 computed=8099.64 baseline=8099.64 OK
 [b2] adjusted 12-15 金额 3101 computed=124945.69 baseline=124945.69 OK
 [b2] adjusted 12-15 金额 total computed=227273.68 baseline=227273.68 diff=0.00
+[b2] online engine groups=10 closing_inventory_qty=9741 inventory_amount=227619.18 rows=0 source_rows=0
 [b2] --- sell-through 12 (net retail from baseline, closing computed) ---
 [b2] rate 12 3510 computed=0.04 baseline=0.04 diff=0.00
 [b2] rate 12 3166 computed=0.09 baseline=0.09 diff=0.00
@@ -101,6 +102,5 @@
 [b2]   3167 baselineNov=293 derivedFromDec=293 MATCH
 [b2]   3511 baselineNov=328 derivedFromDec=328 MATCH
 [b2]   3485 baselineNov=70 derivedFromDec=70 MATCH
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 84.99 s -- in com.cdagent.integration.InventoryReconcileLiveTest
 [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
