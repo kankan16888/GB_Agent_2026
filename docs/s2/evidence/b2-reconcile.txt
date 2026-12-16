@@ -1,0 +1,80 @@
+﻿# B2 库存指标真实对账原始输出（2026-12-16，环境变量 BOS_* 已脱敏：host 以 [bos-host] 代替，不含 appkey/secret/签名）
+# 命令：mvn -B -f backend/pom.xml "-Dtest=InventoryReconcileLiveTest" test（BOS_BASE_URL/BOS_APPKEY/BOS_APPSECRET/BOS_ENVELOPE 由环境变量注入）
+# 说明：BEIJING 时间 2026-12-16 22:44 之后拉取快照 4125 行 + 12-01~12-16 流水 1421 行；基准导出时间 2026-12-16 07:25
+
+[INFO] Building cdagent-backend 0.1.0-SNAPSHOT
+[b2] host=[bos-host] envelope=v08 page_sleep_ms=10000
+[b2] pull V_FA_V_STORAGE1 rows=4125 count=4125
+[b2] pull FA_STORAGE_FTP rows=1421 count=1421
+[b2] flow-only products (sold out / not in view)=89
+[b2] pull M_PRODUCT rows=89 count=89
+[b2] flow-only products category resolved=89 unresolved=0
+[b2] snapshot rows=4125 distinct_ids=4125 current_qty=9706 current_amt=677085
+[b2] flows rows=1421 changedate_ne_billdate_rows=507 dates=2026-12-01~2026-12-16
+[b2] BLOCKED inventory_amount: 成本价列未定位（BK1），12-15 金额基准 227273.68 本轮不可复算，不推算补零
+[b2] L1 2026-12-15 computed=9741 baseline=9736 diff=5
+[b2] --- L2 12-15 per category ---
+[b2] 12-15 3168 computed=156 baseline=156 diff=0 OK
+[b2] 12-15 3169 computed=162 baseline=162 diff=0 OK
+[b2] 12-15 3485 computed=63 baseline=63 diff=0 OK
+[b2] 12-15 3509 computed=5137 baseline=5137 diff=0 OK
+[b2] 12-15 3252 computed=194 baseline=194 diff=0 OK
+[b2] 12-15 3510 computed=752 baseline=752 diff=0 OK
+[b2] 12-15 3511 computed=312 baseline=312 diff=0 OK
+[b2] 12-15 3101 computed=1713 baseline=1710 diff=3 DIFF
+[b2] 12-15 3166 computed=1015 baseline=1014 diff=1 DIFF
+[b2] 12-15 3167 computed=237 baseline=236 diff=1 DIFF
+[b2] 12-15 total computed=9741 baseline=9736 diff=5
+[b2] --- L2 11-30 反算 per category ---
+[b2] 11-30 3167 computed=268 baseline=293 diff=-25 DIFF
+[b2] 11-30 3511 computed=309 baseline=328 diff=-19 DIFF
+[b2] 11-30 3485 computed=43 baseline=70 diff=-27 DIFF
+[b2] 11-30 3510 computed=574 baseline=781 diff=-207 DIFF
+[b2] 11-30 3166 computed=894 baseline=1119 diff=-225 DIFF
+[b2] 11-30 3101 computed=1595 baseline=1896 diff=-301 DIFF
+[b2] 11-30 total computed=3683 baseline=4487 diff=-804
+[b2] 基准导出后补录且 CHANGEDATE<=12-15 的单据（CREATIONDATE > 2026-12-16 07:25）rows=5
+[b2]   late CHANGEDATE=2026-12-15 销售入库 1 doc=SA2612150000247 created=2026-12-16 20:41:18.0 product=358995
+[b2]   late CHANGEDATE=2026-12-15 销售入库 1 doc=SA2612150000215 created=2026-12-16 20:41:57.0 product=241480
+[b2]   late CHANGEDATE=2026-12-13 销售入库 1 doc=SA2612130000141 created=2026-12-16 20:45:29.0 product=359379
+[b2]   late CHANGEDATE=2026-12-15 销售入库 1 doc=SA2612150000048 created=2026-12-16 20:47:29.0 product=359009
+[b2]   late CHANGEDATE=2026-12-15 销售入库 1 doc=SA2612150000251 created=2026-12-16 20:48:17.0 product=357893
+[b2] latePostings qty=5 (L1 diff=5)
+[b2] --- 还原基准导出时点（剔除补录单据），12-15 复算（应零差异） ---
+[b2] adjusted 12-15 3168 computed=156 baseline=156 OK
+[b2] adjusted 12-15 3169 computed=162 baseline=162 OK
+[b2] adjusted 12-15 3485 computed=63 baseline=63 OK
+[b2] adjusted 12-15 3509 computed=5137 baseline=5137 OK
+[b2] adjusted 12-15 3252 computed=194 baseline=194 OK
+[b2] adjusted 12-15 3510 computed=752 baseline=752 OK
+[b2] adjusted 12-15 3511 computed=312 baseline=312 OK
+[b2] adjusted 12-15 3101 computed=1710 baseline=1710 OK
+[b2] adjusted 12-15 3166 computed=1014 baseline=1014 OK
+[b2] adjusted 12-15 3167 computed=236 baseline=236 OK
+[b2] adjusted 12-15 total computed=9736 baseline=9736 diff=0
+[b2] --- sell-through 12 (net retail from baseline, closing computed) ---
+[b2] rate 12 3167 computed=0.19 baseline=0.19 diff=0.00
+[b2] rate 12 3511 computed=0.05 baseline=0.05 diff=0.00
+[b2] rate 12 3485 computed=0.10 baseline=0.10 diff=0.00
+[b2] rate 12 3510 computed=0.04 baseline=0.04 diff=0.00
+[b2] rate 12 3166 computed=0.09 baseline=0.09 diff=0.00
+[b2] rate 12 3101 computed=0.10 baseline=0.10 diff=0.00
+[b2] --- sell-through 11 (net retail from baseline, closing back-calculated) ---
+[b2] rate 11 3167 computed=0.36 baseline=0.34 diff=0.02
+[b2] rate 11 3511 computed=0.15 baseline=0.14 diff=0.01
+[b2] rate 11 3485 computed=0.39 baseline=0.29 diff=0.10
+[b2] rate 11 3510 computed=0.09 baseline=0.07 diff=0.02
+[b2] rate 11 3166 computed=0.27 baseline=0.23 diff=0.04
+[b2] rate 11 3101 computed=0.23 baseline=0.20 diff=0.03
+[b2] 基准 11 月校验（Dec closing + Dec 净零售 = Nov 基准）：
+[b2]   3167 baselineNov=293 derivedFromDec=293 MATCH
+[b2]   3511 baselineNov=328 derivedFromDec=328 MATCH
+[b2]   3485 baselineNov=70 derivedFromDec=70 MATCH
+[b2]   3510 baselineNov=781 derivedFromDec=781 MATCH
+[b2]   3166 baselineNov=1119 derivedFromDec=1119 MATCH
+[b2]   3101 baselineNov=1896 derivedFromDec=1896 MATCH
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 54.56 s -- in com.cdagent.integration.InventoryReconcileLiveTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+注意：inventory_amount（库存金额）因成本价列未定位（BK1）BLOCKED，本次未复算、未推算补零。

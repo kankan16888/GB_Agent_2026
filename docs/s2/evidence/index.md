@@ -45,12 +45,16 @@
 | S2-T9 DSH 测试 | PASS | `npm --prefix dsh test` | `final-dsh.txt` | 2 个冒烟用例通过 |
 | S2-T9 Compose 静态校验 | PASS | `npm --prefix infra run validate` | `final-compose.txt` | 输出 `compose ok` |
 | S2-T9 验收报告与签字页 | CONDITIONAL GO（待签字） | — | `../S2-验收报告.md`、`../S2-签字页.md` | 出口检查 7 项通过/带 BLOCKED 条件；签字页待产品与技术负责人签署；不自动进入 S3 |
-| S2-B1 基准对账（2026-12-15，两轮，已关闭：零售 5 指标） | PASS（零售 5 指标；库存 3 项仍待 B2） | 真实 Bos 只读复算：`mvn exec:java` 临时探针（用后已删） | `../B1/B1-对账报告.md`、`b1-reconcile-probe.txt` | 第一轮发现吊牌 +127（100% 归因 8 条赠品行，客户报表口径与签字确认单不一致）；owner GB 按方案 B 修正基准报表（L1 吊牌 4933、玩具 -29、日常装备 -12），第二轮复核 L1/L2/L3 全部零差异；L1 折扣率展示值按签字公式修正为 0.65（§9/§10）；维度落实：小类=`M_DIM4`、门店业务编码经 `C_V_RESTORE` 解析；`M_RETAIL` 双条件 AND 过滤超时，单条件日期 47ms 可用 |
+| S2-B1 基准对账（2026-12-15，两轮，已关闭：零售 5 指标） | PASS（零售 5 指标；库存 3 项仍待 B2） | 真实 Bos 只读复算：`mvn exec:java` 临时探针（用后已删） | `../B1/B1-对账报告.md`、`b1-reconcile-probe.txt` | 第一轮发现吊牌 +127（100% 归因 8 条赠品行，客户报表口径与签字确认单不一致）；owner GB 按方案 B 修正基准报表（L1 吊牌 4933、玩具 -29、日常装备 -12），第二轮复核 L1/L2/L3 全部零差异；L1 折扣率展示值按签字公式修正为 0.65（§9/§10）；维度落实：大类=`M_DIM4`、门店业务编码经 `C_V_RESTORE` 解析；`M_RETAIL` 双条件 AND 过滤超时，单条件日期 47ms 可用 |
+| S2-B2 库存字典探测（2026-12-16，7 轮） | PASS（字段结构）/ BLOCKED（成本价列、条码值映射） | 真实 Bos 只读探针（用后已删） | `../B2/B2-字典探测报告.md`、`b2-inventory-probe.txt` | `V_FA_V_STORAGE1` 12 列确认（含 `M_PRODUCTALIAS_ID` 条码维度，重复行之谜解开：4138 行/3290 alias）；`FA_STORAGE_FTP` 确认 `QTYCHANGE` 变动数量 + **`CHANGEDATE` 变动日期（owner 修正：反算按 CHANGEDATE，不用 BILLDATE）**、单日 35 行查询可行；视图仅当前快照（12-16 ΣQTY=10271/ΣAMT=653264 ≠ 12-15 基准）→ 基准复算必须流水反算；BLOCKED：成本价列未定位（流水表无金额变动列）、限流严于 240/min、M_PRODUCTALIAS 不可直查 |
 | S2-T9 CI | PASS | `gh run watch 49081396720`（提交 `11b5873`） | 本文件记录 | 首次 `e29c78d` 因 `SchemaSmokeTest` 租户计数顺序依赖失败；改为断言种子租户存在后重跑，backend/frontend/dsh 三作业 success |
 | S2-T3 真实 Bos `erp.query` 处理链（2026-12-14） | PASS | `mvn -f backend/pom.xml "-Dtest=BosLiveIntegrationTest" test` | `t3-t4-t6-bos-live.txt` | 环境变量门控；真实返回门店 `318`、品类 `3098` 的行；前 20 行规范化 `invalid=0`；`M_RETAIL` 总数 549800 / 门店 318 为 24403 |
 | S2-T4 完整工具网关 + 真实 Bos（2026-12-14） | PASS | `mvn -f backend/pom.xml "-Dtest=ToolGatewayLiveBosTest" test` | `t4-gateway-live.txt` | HTTP 会话 → 数据库字典 → 凭据解密 → 真实 Bos：`erp.ping` 200、`erp.query` 返回 20 行且全部为门店 `318`/品类 `3098`；审计含表名与 `tool_call_id`；越权品类 403 并留痕 3 项通过 |
 | S2-T6 真实 Bos 明细汇总 | PASS（500 行取样） | 同上 | `t3-t4-t6-bos-live.txt` | 纳入 495 行、异常 5 行；零售数量 540、金额 31782.00、吊牌 48311.00 与独立重算一致；`has_more=true`，非全量 |
 | S2 后端全量回归（2026-12-14） | PASS | 无 Bos：`mvn -B -f backend/pom.xml verify`；含 Bos：`mvn -B -f backend/pom.xml verify` + 真实环境变量 | `t4-gateway-live-backend-full.txt`、`t4-gateway-live-full-suite.txt` | 共 166 项、0 失败；无 Bos 时 9 跳过，含 Bos 时仅 1 跳过（真实字典），真实处理链 5 项、完整网关 3 项与线程上下文回归 1 项均通过；原生 PostgreSQL 16.14 应用 V1–V7 |
+| S2-B2 库存指标真实对账（2026-12-16） | PASS（12-15 数量/售罄率经归因零差异）/ BLOCKED（11 月基准确认、金额 BK1） | `mvn -B -f backend/pom.xml "-Dtest=InventoryReconcileLiveTest" test` | `b2-reconcile.txt`、`../B2/B2-对账报告.md` | 快照 4125 行、流水 1421 行（507 行 CHANGEDATE≠BILLDATE）；12-15 L1 9741 vs 9736（+5 全部归因为基准导出后补录的 5 笔销售入库单，剔除后 L1 与 10 大类 L2 零差异）；12 月售罄率 6/6 一致；11-30 基准=Dec+Dec 净零售推算值而非流水反算（-804，待 owner 确认）；金额 BK1 BLOCKED；修复 BosConnector start 0 基偏移并补 orderby ID 分页稳定性 |
+| S2-B2 库存单测与 BosConnector 分页修复（2026-12-16） | PASS | `mvn -B -f backend/pom.xml "-Dtest=InventoryBackCalculatorTest,InventoryMetricCalculatorTest,BosConnectorTest" test` | 本文件记录 | 库存反算/指标 13 项 + BosConnector 桩按 0 基更新通过 |
+| S2-B2 后端全量回归（2026-12-16，原生 PostgreSQL 16） | PASS | `mvn -B -f backend/pom.xml verify`（未设 BOS_* 环境变量） | `b2-backend-full.txt` | 182 项、0 失败、0 错误、10 跳过（env 门控真实联调/字典）；BUILD SUCCESS |
 
 ## 说明
 
